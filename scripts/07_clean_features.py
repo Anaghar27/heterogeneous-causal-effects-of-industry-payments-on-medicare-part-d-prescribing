@@ -1,11 +1,10 @@
-"""Step 7: clean the 2023 -> 2024 cohort and engineer model features.
+"""Step 7: build the original cohort for exploratory reports and legacy modeling.
 
 Output: data/processed/model_2023_2024.parquet (one row per prescriber)
         data/logs/clean_features.json (exclusion flow + feature summary; aggregates only)
 
-Covariates (X) are PRE-treatment: measured in Part D 2022, or the 2024 value only where
-2022 is missing (flagged by `new_in_2024`). Outcomes (Y) are Part D 2024. Treatment (T) is
-Open Payments 2023.
+The exploratory table uses 2024 values for some missing baseline covariates.
+The revised causal pipeline builds its 2022 cohort separately in causal_cohort.py.
 """
 import json
 

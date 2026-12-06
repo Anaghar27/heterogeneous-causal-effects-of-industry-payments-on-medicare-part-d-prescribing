@@ -1,23 +1,15 @@
-"""Stage 4-5: causal effect of any 2023 payment on 2024 brand share (ATE, ATT, CATE, subgroups, modifiers).
+"""Stage 4–5: estimate payment contrasts using the cohort defined in 2022.
 
 Usage:
-  python scripts/15_causal.py dr       # Part A: AIPW / DR-learner on the incident cohort (+ `all` as secondary)
-  python scripts/15_causal.py forest   # Part B: causal forest (econml CausalForestDML) on a subsample
+  python scripts/15_causal.py dr       # 2024 Part D presence and brand share among observed prescribers
+  python scripts/15_causal.py forest   # exploratory forest among observed prescribers
 
-Design (decided in stage 3):
-  cohort    incident = no 2022 payment; newly paid in 2023 vs never paid (secondary: all prescribers)
-  sample    informative outcome bounds only (~y_share_uninformative); ATE on the Crump-trimmed sample
-  outcome   2024 brand share in percentage points (mid; repeated at lo / hi bounds)
-  nuisance  out-of-fold propensity from 12_propensity.py (clipped 0.05-0.95, as validated on IHDP);
-            outcome models cross-fitted on the SAME folds
-  DR        AIPW pseudo-outcome phi = mu1 - mu0 + T(Y - mu1)/e - (1 - T)(Y - mu0)/(1 - e)
-            ATE = mean(phi); CATE = cross-fitted boosting regression of phi on X (Kennedy DR-learner)
-Each part writes data/logs/causal_<part>.json and a .done marker. Prescriber-level CATEs go to
-data/processed (git-ignored); only aggregates are logged.
+Revised results use baseline_causal_<part>.json and model/baseline figures.
+Use --legacy to reproduce the earlier incident-cohort and all-prescriber results.
 """
+import argparse
 import importlib
 import json
-import sys
 import time
 import warnings
 
@@ -27,7 +19,10 @@ import pandas as pd
 import statsmodels.api as sm
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
+import baseline_effects
+import causal_cohort as baseline
 from config import LOGS, PROCESSED, PROJECT
+from report_versions import archive_outputs
 
 warnings.filterwarnings("ignore")
 eda = importlib.import_module("08_eda")
@@ -90,6 +85,16 @@ def gate(phi, groups, min_n=2000):
     return d.drop(columns="std").rename(columns={"mean": "effect_pts", "size": "n"})
 
 
+def part_baseline_dr():
+    m = pd.read_parquet(baseline.MODEL)
+    out = baseline_effects.estimate(m, cross_fit_mu)
+    report = LOGS / "baseline_causal_dr.json"
+    archive_outputs("15_baseline_dr", report, *baseline.FIG.glob("c0[13]_*.png"))
+    plot_baseline_effects(out)
+    report.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(out["brand_share_among_observed_pp"], indent=2), flush=True)
+
+
 def part_dr():
     out = {}
     for spec in ("incident", "all"):
@@ -117,6 +122,7 @@ def part_dr():
                   flush=True)
         out[spec] = res
         if spec == "incident":
+            archive_outputs("15_causal_dr", LOGS / "causal_dr.json", *FIG.glob("c0[1-4]_*.png"))
             cate_block(m, X, phis["mid"], keep, fold, out)
         (LOGS / "causal_dr.json").write_text(json.dumps(out, indent=2, default=str))  # checkpoint per spec
     plot_ate(out)
@@ -173,17 +179,25 @@ def cate_block(m, X, phi, keep, fold, out):
     plot_cate(tau, calib, subgroups["specialty"], blp)
 
 
-def part_forest():
+def part_forest(legacy=False):
     from econml.dml import CausalForestDML
     t0 = time.time()
-    m, ps = load("incident")
-    keep = ps["keep_incident"].to_numpy()
-    m, ps = m.loc[keep].reset_index(drop=True), ps.loc[keep].reset_index(drop=True)
+    if legacy:
+        m, ps = load("incident")
+        m = m.loc[ps["keep_incident"]]
+        num_columns = eda.NUM + eda.FLAGS
+        report_path = LOGS / "causal_forest.json"
+    else:
+        m = pd.read_parquet(baseline.MODEL)
+        m = m.loc[m[f"keep_{baseline.SPEC}"] & m["observed_2024"]]
+        num_columns = baseline.NUM + baseline.FLAGS
+        report_path = LOGS / "baseline_causal_forest.json"
     rng = np.random.default_rng(SEED)
     idx = rng.choice(len(m), min(FOREST_N, len(m)), replace=False)
-    m, ps = m.iloc[idx].reset_index(drop=True), ps.iloc[idx].reset_index(drop=True)
-    Xd = prop.design(m)
-    num = Xd[eda.NUM + eda.FLAGS].astype(float)
+    m = m.iloc[idx].reset_index(drop=True)
+    Xd = prop.design(m) if legacy else baseline.features(m)
+    num = Xd[num_columns].astype(float)
+    num = num.fillna(num.median()).fillna(0)
     dummies = pd.get_dummies(m[eda.CAT].astype(str), prefix_sep="=", dtype=float)
     Xf = pd.concat([num, dummies], axis=1)
     t = m["treated"].to_numpy().astype(int)
@@ -210,8 +224,41 @@ def part_forest():
            "importance": imp_g.round(4).to_dict(),
            "specialty_mean_cate": sp.round(4).reset_index().rename(columns={"g": "specialty"}).to_dict(orient="records"),
            "runtime_s": round(time.time() - t0)}
-    (LOGS / "causal_forest.json").write_text(json.dumps(out, indent=2, default=str))
+    if not legacy:
+        out["target"] = "Exploratory brand-share contrast among prescribers observed in the 2024 file after overlap trimming."
+    archive_outputs("15_causal_forest", report_path)
+    report_path.write_text(json.dumps(out, indent=2, default=str), encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k not in ("specialty_mean_cate",)}, indent=1))
+
+
+def plot_baseline_effects(out):
+    baseline.FIG.mkdir(parents=True, exist_ok=True)
+    brand = out["brand_share_among_observed_pp"]
+    midpoint = brand["midpoint"]
+    fig, ax = plt.subplots(figsize=(7.5, 3))
+    ax.hlines(1, midpoint["ci_lo"], midpoint["ci_hi"], color=eda.PAID, linewidth=2)
+    ax.scatter(midpoint["est"], 1, color=eda.PAID, zorder=3)
+    ax.hlines(0, brand["suppression_lower"]["est"], brand["suppression_upper"]["est"],
+              color=eda.INK2, linewidth=2)
+    ax.axvline(0, color=eda.AXIS, linewidth=0.8)
+    ax.set_yticks([0, 1], ["Suppression range", "Midpoint with 95% CI"])
+    ax.set_ylim(-0.55, 1.55)
+    ax.set_xlabel("Difference in 2024 brand-name claim share (percentage points)")
+    ax.set_title("Brand-name share among prescribers observed under each payment scenario")
+    fig.savefig(baseline.FIG / "c01_brand_share.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+    rows = out["subgroup_midpoint_exploratory"]["specialty"][:20]
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    for i, row in enumerate(reversed(rows)):
+        ax.hlines(i, row["ci_lo"], row["ci_hi"], color=eda.INK2, linewidth=1.5)
+        ax.scatter(row["est"], i, color=eda.PAID, zorder=3)
+    ax.set_yticks(range(len(rows)), [eda.LABEL.get(row["group"], row["group"]) for row in reversed(rows)])
+    ax.axvline(0, color=eda.AXIS, linewidth=0.8)
+    ax.set_xlabel("Midpoint brand-share difference (percentage points), 95% CI")
+    ax.set_title("Exploratory estimates by 2022 specialty")
+    fig.savefig(baseline.FIG / "c03_effect_by_specialty.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
 
 
 def plot_ate(out):
@@ -296,11 +343,20 @@ def plot_cate(tau, calib, spec_gate, blp):
 
 
 if __name__ == "__main__":
-    part = sys.argv[1]
-    done = LOGS / f"causal_{part}.done"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("part", choices=("dr", "forest"))
+    parser.add_argument("--legacy", action="store_true", help="Use the original three-cohort propensity scores.")
+    args = parser.parse_args()
+    prefix = "causal" if args.legacy else "baseline_causal"
+    done = LOGS / f"{prefix}_{args.part}.done"
     done.unlink(missing_ok=True)
     try:
-        {"dr": part_dr, "forest": part_forest}[part]()
+        if args.part == "forest":
+            part_forest(legacy=args.legacy)
+        elif args.legacy:
+            part_dr()
+        else:
+            part_baseline_dr()
         done.write_text("ok")
     except Exception as e:  # noqa: BLE001
         done.write_text(f"failed: {e!r}")

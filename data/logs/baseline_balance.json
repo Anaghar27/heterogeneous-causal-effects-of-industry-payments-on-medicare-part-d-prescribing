@@ -1,0 +1,454 @@
+{
+  "baseline": {
+    "n_covariates": 82,
+    "summary": {
+      "unweighted": {
+        "max_abs_smd": 0.1712,
+        "n_above_0.1": 6,
+        "n_above_0.05": 19,
+        "worst": "specialty: Student / trainee",
+        "n": 600633,
+        "ess_paid": 145422,
+        "ess_unpaid": 455211
+      },
+      "IPW (trimmed)": {
+        "max_abs_smd": 0.0067,
+        "n_above_0.1": 0,
+        "n_above_0.05": 0,
+        "worst": "log cost per claim",
+        "n": 600633,
+        "ess_paid": 122765,
+        "ess_unpaid": 446957
+      },
+      "ATT": {
+        "max_abs_smd": 0.0048,
+        "n_above_0.1": 0,
+        "n_above_0.05": 0,
+        "worst": "specialty: Orthopaedic Surgery",
+        "n": 600633,
+        "ess_paid": 145422,
+        "ess_unpaid": 346026
+      },
+      "overlap": {
+        "max_abs_smd": 0.0044,
+        "n_above_0.1": 0,
+        "n_above_0.05": 0,
+        "worst": "log cost per claim",
+        "n": 600633,
+        "ess_paid": 142712,
+        "ess_unpaid": 392058
+      }
+    },
+    "pass_all_below_0.1": {
+      "unweighted": false,
+      "IPW (trimmed)": true,
+      "ATT": true,
+      "overlap": true
+    },
+    "overlap_by_specialty": [
+      {
+        "specialty": "Nurse Practitioner",
+        "n": 108111,
+        "pct_paid": 26.89,
+        "pct_in_0_1_0_9": 99.86,
+        "pct_trimmed": 0.05
+      },
+      {
+        "specialty": "Internal Medicine",
+        "n": 74004,
+        "pct_paid": 19.59,
+        "pct_in_0_1_0_9": 86.62,
+        "pct_trimmed": 10.59
+      },
+      {
+        "specialty": "Dentist",
+        "n": 69258,
+        "pct_paid": 31.63,
+        "pct_in_0_1_0_9": 99.95,
+        "pct_trimmed": 0.01
+      },
+      {
+        "specialty": "Family Practice",
+        "n": 66311,
+        "pct_paid": 19.04,
+        "pct_in_0_1_0_9": 87.22,
+        "pct_trimmed": 9.39
+      },
+      {
+        "specialty": "Physician Assistant",
+        "n": 58835,
+        "pct_paid": 24.93,
+        "pct_in_0_1_0_9": 99.86,
+        "pct_trimmed": 0.05
+      },
+      {
+        "specialty": "Student in an Organized Health Care Education/Training Program",
+        "n": 55927,
+        "pct_paid": 12.3,
+        "pct_in_0_1_0_9": 70.44,
+        "pct_trimmed": 21.07
+      },
+      {
+        "specialty": "Emergency Medicine",
+        "n": 42655,
+        "pct_paid": 13.38,
+        "pct_in_0_1_0_9": 82.99,
+        "pct_trimmed": 7.99
+      },
+      {
+        "specialty": "Pharmacist",
+        "n": 27146,
+        "pct_paid": 0.0,
+        "pct_in_0_1_0_9": 0.0,
+        "pct_trimmed": 100.0
+      },
+      {
+        "specialty": "Psychiatry",
+        "n": 14822,
+        "pct_paid": 15.04,
+        "pct_in_0_1_0_9": 84.6,
+        "pct_trimmed": 8.6
+      },
+      {
+        "specialty": "Obstetrics & Gynecology",
+        "n": 13293,
+        "pct_paid": 28.12,
+        "pct_in_0_1_0_9": 94.87,
+        "pct_trimmed": 4.3
+      },
+      {
+        "specialty": "Hospitalist",
+        "n": 12875,
+        "pct_paid": 17.94,
+        "pct_in_0_1_0_9": 95.91,
+        "pct_trimmed": 1.69
+      },
+      {
+        "specialty": "Psychiatry & Neurology",
+        "n": 11620,
+        "pct_paid": 12.77,
+        "pct_in_0_1_0_9": 61.64,
+        "pct_trimmed": 29.58
+      },
+      {
+        "specialty": "Other",
+        "n": 9690,
+        "pct_paid": 27.77,
+        "pct_in_0_1_0_9": 86.07,
+        "pct_trimmed": 11.93
+      },
+      {
+        "specialty": "Optometry",
+        "n": 8373,
+        "pct_paid": 31.78,
+        "pct_in_0_1_0_9": 99.79,
+        "pct_trimmed": 0.07
+      },
+      {
+        "specialty": "General Surgery",
+        "n": 7675,
+        "pct_paid": 37.07,
+        "pct_in_0_1_0_9": 92.59,
+        "pct_trimmed": 6.41
+      },
+      {
+        "specialty": "Pediatric Medicine",
+        "n": 5318,
+        "pct_paid": 17.19,
+        "pct_in_0_1_0_9": 85.31,
+        "pct_trimmed": 10.3
+      },
+      {
+        "specialty": "General Practice",
+        "n": 5278,
+        "pct_paid": 20.67,
+        "pct_in_0_1_0_9": 85.01,
+        "pct_trimmed": 12.2
+      },
+      {
+        "specialty": "Ophthalmology",
+        "n": 5032,
+        "pct_paid": 32.02,
+        "pct_in_0_1_0_9": 89.45,
+        "pct_trimmed": 9.2
+      },
+      {
+        "specialty": "Neurology",
+        "n": 4911,
+        "pct_paid": 28.36,
+        "pct_in_0_1_0_9": 99.76,
+        "pct_trimmed": 0.1
+      },
+      {
+        "specialty": "Physical Medicine and Rehabilitation",
+        "n": 4819,
+        "pct_paid": 22.14,
+        "pct_in_0_1_0_9": 97.55,
+        "pct_trimmed": 1.43
+      },
+      {
+        "specialty": "Podiatry",
+        "n": 4542,
+        "pct_paid": 29.15,
+        "pct_in_0_1_0_9": 97.34,
+        "pct_trimmed": 1.65
+      },
+      {
+        "specialty": "Cardiology",
+        "n": 3976,
+        "pct_paid": 34.91,
+        "pct_in_0_1_0_9": 99.67,
+        "pct_trimmed": 0.18
+      },
+      {
+        "specialty": "Orthopedic Surgery",
+        "n": 3801,
+        "pct_paid": 39.86,
+        "pct_in_0_1_0_9": 99.63,
+        "pct_trimmed": 0.24
+      },
+      {
+        "specialty": "Dermatology",
+        "n": 3746,
+        "pct_paid": 31.34,
+        "pct_in_0_1_0_9": 96.08,
+        "pct_trimmed": 3.23
+      },
+      {
+        "specialty": "Otolaryngology",
+        "n": 3487,
+        "pct_paid": 33.35,
+        "pct_in_0_1_0_9": 92.43,
+        "pct_trimmed": 6.48
+      },
+      {
+        "specialty": "Gastroenterology",
+        "n": 3157,
+        "pct_paid": 35.22,
+        "pct_in_0_1_0_9": 99.97,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Infectious Disease",
+        "n": 3118,
+        "pct_paid": 24.02,
+        "pct_in_0_1_0_9": 99.9,
+        "pct_trimmed": 0.03
+      },
+      {
+        "specialty": "Anesthesiology",
+        "n": 3036,
+        "pct_paid": 19.8,
+        "pct_in_0_1_0_9": 82.64,
+        "pct_trimmed": 12.58
+      },
+      {
+        "specialty": "Pulmonary Disease",
+        "n": 2798,
+        "pct_paid": 33.74,
+        "pct_in_0_1_0_9": 100.0,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Nephrology",
+        "n": 2760,
+        "pct_paid": 38.55,
+        "pct_in_0_1_0_9": 99.96,
+        "pct_trimmed": 0.04
+      },
+      {
+        "specialty": "Urology",
+        "n": 2245,
+        "pct_paid": 33.5,
+        "pct_in_0_1_0_9": 87.84,
+        "pct_trimmed": 10.02
+      },
+      {
+        "specialty": "Hematology-Oncology",
+        "n": 2145,
+        "pct_paid": 39.86,
+        "pct_in_0_1_0_9": 99.91,
+        "pct_trimmed": 0.05
+      },
+      {
+        "specialty": "Oral Surgery (Dentist only)",
+        "n": 2136,
+        "pct_paid": 35.81,
+        "pct_in_0_1_0_9": 99.34,
+        "pct_trimmed": 0.42
+      },
+      {
+        "specialty": "Radiation Oncology",
+        "n": 2060,
+        "pct_paid": 34.17,
+        "pct_in_0_1_0_9": 97.96,
+        "pct_trimmed": 1.41
+      },
+      {
+        "specialty": "Specialist",
+        "n": 2024,
+        "pct_paid": 10.47,
+        "pct_in_0_1_0_9": 44.32,
+        "pct_trimmed": 46.64
+      },
+      {
+        "specialty": "Diagnostic Radiology",
+        "n": 1994,
+        "pct_paid": 12.19,
+        "pct_in_0_1_0_9": 53.41,
+        "pct_trimmed": 35.61
+      },
+      {
+        "specialty": "Endocrinology",
+        "n": 1921,
+        "pct_paid": 31.08,
+        "pct_in_0_1_0_9": 99.9,
+        "pct_trimmed": 0.1
+      },
+      {
+        "specialty": "Neuropsychiatry",
+        "n": 1861,
+        "pct_paid": 12.2,
+        "pct_in_0_1_0_9": 58.36,
+        "pct_trimmed": 28.48
+      },
+      {
+        "specialty": "Naturopath",
+        "n": 1604,
+        "pct_paid": 0.37,
+        "pct_in_0_1_0_9": 0.0,
+        "pct_trimmed": 100.0
+      },
+      {
+        "specialty": "Geriatric Medicine",
+        "n": 1438,
+        "pct_paid": 15.72,
+        "pct_in_0_1_0_9": 84.01,
+        "pct_trimmed": 8.97
+      },
+      {
+        "specialty": "Rheumatology",
+        "n": 1427,
+        "pct_paid": 29.78,
+        "pct_in_0_1_0_9": 100.0,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Certified Nurse Midwife",
+        "n": 1367,
+        "pct_paid": 22.17,
+        "pct_in_0_1_0_9": 99.63,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Orthopaedic Surgery",
+        "n": 1223,
+        "pct_paid": 22.98,
+        "pct_in_0_1_0_9": 53.56,
+        "pct_trimmed": 42.93
+      },
+      {
+        "specialty": "Hospice and Palliative Care",
+        "n": 1110,
+        "pct_paid": 10.9,
+        "pct_in_0_1_0_9": 56.4,
+        "pct_trimmed": 29.01
+      },
+      {
+        "specialty": "Medical Oncology",
+        "n": 1030,
+        "pct_paid": 40.19,
+        "pct_in_0_1_0_9": 100.0,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Certified Clinical Nurse Specialist",
+        "n": 971,
+        "pct_paid": 22.04,
+        "pct_in_0_1_0_9": 95.16,
+        "pct_trimmed": 2.37
+      },
+      {
+        "specialty": "Allergy/ Immunology",
+        "n": 965,
+        "pct_paid": 26.94,
+        "pct_in_0_1_0_9": 89.64,
+        "pct_trimmed": 8.7
+      },
+      {
+        "specialty": "Critical Care (Intensivists)",
+        "n": 813,
+        "pct_paid": 30.63,
+        "pct_in_0_1_0_9": 99.75,
+        "pct_trimmed": 0.25
+      },
+      {
+        "specialty": "Preventive Medicine",
+        "n": 794,
+        "pct_paid": 9.19,
+        "pct_in_0_1_0_9": 34.76,
+        "pct_trimmed": 55.42
+      },
+      {
+        "specialty": "Family Medicine",
+        "n": 759,
+        "pct_paid": 15.55,
+        "pct_in_0_1_0_9": 62.45,
+        "pct_trimmed": 30.43
+      },
+      {
+        "specialty": "Neurosurgery",
+        "n": 689,
+        "pct_paid": 42.38,
+        "pct_in_0_1_0_9": 100.0,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Plastic and Reconstructive Surgery",
+        "n": 685,
+        "pct_paid": 37.66,
+        "pct_in_0_1_0_9": 99.85,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Sports Medicine",
+        "n": 682,
+        "pct_paid": 28.74,
+        "pct_in_0_1_0_9": 100.0,
+        "pct_trimmed": 0.0
+      },
+      {
+        "specialty": "Pathology",
+        "n": 578,
+        "pct_paid": 11.07,
+        "pct_in_0_1_0_9": 43.94,
+        "pct_trimmed": 43.43
+      }
+    ]
+  },
+  "layer_a_shap": {
+    "mean_abs_shap": {
+      "specialty": 0.714,
+      "log beneficiaries": 0.1401,
+      "region": 0.128,
+      "log cost per claim": 0.0986,
+      "patient mean age": 0.0793,
+      "patient risk score": 0.0556,
+      "log total claims": 0.0425,
+      "brand share 2022": 0.0395,
+      "opioid prescribing rate": 0.0312,
+      "ruca_group": 0.025,
+      "x22_opioid_rate_missing": 0.0216,
+      "share dual-eligible": 0.0166,
+      "share female patients": 0.0143,
+      "share under 65": 0.0097,
+      "x_brand_imputed_22": 0.008,
+      "x22_share_under65_missing": 0.0024,
+      "x22_share_dual_missing": 0.0013,
+      "x22_share_female_missing": 0.0009,
+      "x_benes_suppressed": 0.0008,
+      "x_risk_score_missing": 0.0,
+      "x_bene_age_missing": 0.0
+    }
+  }
+}

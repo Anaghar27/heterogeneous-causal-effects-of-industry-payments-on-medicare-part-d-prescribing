@@ -9,14 +9,26 @@
   },
   "Medicare_Part_D_Prescribers_by_Provider_2022.zip": {
     "bytes": 239962822,
-    "sha256": "b2bf4e7369cad384fcb32f52a2ad3a8ff6cd1b29f5c7a75640138b7ddd4fb011"
+    "sha256": "99dfb099756030b86ab753a7ebd89919413995358a229957955ff56459e70b37",
+    "original": {
+      "bytes": 239962822,
+      "sha256": "b2bf4e7369cad384fcb32f52a2ad3a8ff6cd1b29f5c7a75640138b7ddd4fb011"
+    }
   },
   "Medicare_Part_D_Prescribers_by_Provider_2023.zip": {
     "bytes": 247285055,
-    "sha256": "0396d20d656870f9b47a73eb6b58d9cdd6772c211d2fd400e424aed086f8ee57"
+    "sha256": "4875a9cf4edb6765ad2172ab032e24c17bf4b562bba0acb6f2d57709a943249b",
+    "original": {
+      "bytes": 247285055,
+      "sha256": "0396d20d656870f9b47a73eb6b58d9cdd6772c211d2fd400e424aed086f8ee57"
+    }
   },
   "Medicare_Part_D_Prescribers_by_Provider_2024.zip": {
     "bytes": 256466194,
-    "sha256": "09ff4c9bc4adea357c3d5fce842ecabce1d33db523cbd7eb1da45f8c994cdc52"
+    "sha256": "e477aeb31e8fcb33888a5fb9767db9b92f1053a3faa5209367f4dc124d4865f5",
+    "original": {
+      "bytes": 256466194,
+      "sha256": "09ff4c9bc4adea357c3d5fce842ecabce1d33db523cbd7eb1da45f8c994cdc52"
+    }
   }
 }

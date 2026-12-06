@@ -17,6 +17,7 @@ from reportlab.platypus import (Image, KeepTogether, ListFlowable, ListItem, Pag
                                 Spacer, Table, TableStyle)
 
 from config import LOGS, PROJECT
+from report_versions import archive_outputs
 
 OUT = PROJECT / "reports" / "report"
 FIG_BASE = PROJECT / "reports" / "figures"
@@ -131,9 +132,8 @@ def main():
 
     # ---------------- 1. data
     s.append(Paragraph("1. Data sources", H1))
-    s.append(p("All inputs are public CMS files, read from the local Downloads folder and never modified. The two "
-               "Open Payments CSVs (about 15.7 GB) were deleted after reduction; their SHA-256 checksums below allow a "
-               "re-download to be verified against the exact version used."))
+    s.append(p("All inputs are public CMS files read from the local Downloads folder. The table shows the most recently "
+               "verified SHA-256 checksums. The data manifest also records the original checksums for files that changed."))
     rows = []
     for name, c in sums.items():
         kind = "Open Payments General" if name.startswith("OP_") else "Part D by Provider"
@@ -236,8 +236,8 @@ def main():
         ["outcome", "2024 brand share and brand claims (low/middle/high), change since 2022, brand cost bounds"],
     ], columns=["block", "columns"])
     s.append(table(feats, widths=[1.3 * inch, 5.2 * inch]))
-    s.append(p("All features are measured in 2022, before the 2023 payments. 2024 totals are not used as features "
-               "because they are measured after treatment."))
+    s.append(p("The exploratory table uses 2022 features when available and fills some missing values with 2024 data. "
+               "The revised causal analysis uses a separate cohort with 2022 adjustment variables."))
     miss = pd.Series(clean["missing_pct"]).sort_values(ascending=False).rename("% missing").to_frame()
     s.append(table(miss.head(8), index=True, widths=[2.2 * inch, 1.0 * inch]))
 
@@ -348,6 +348,7 @@ def main():
     doc = SimpleDocTemplate(str(out), pagesize=letter, leftMargin=0.8 * inch, rightMargin=0.8 * inch,
                             topMargin=0.75 * inch, bottomMargin=0.8 * inch,
                             title="Industry payments and Part D brand prescribing - data preparation and EDA")
+    archive_outputs("11_build_report", out)
     doc.build(s, onFirstPage=footer, onLaterPages=footer)
     print(out)
 

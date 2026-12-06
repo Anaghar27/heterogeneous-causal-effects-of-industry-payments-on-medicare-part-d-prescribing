@@ -30,6 +30,7 @@ desktop.ini
 
 # Private report (not shared): PDF and its working figures
 reports/report/
+reports/versions/
 *.pdf
 
 # Detached-run scratch (logs and done markers)

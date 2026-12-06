@@ -32,11 +32,14 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 
 from config import LOGS, PROJECT
+from report_versions import archive_outputs
 
 warnings.filterwarnings("ignore")
 eda = importlib.import_module("08_eda")
 RAW = PROJECT / "data" / "external" / "ihdp"
 FIG = PROJECT / "reports" / "figures" / "model"
+BENCHMARK_FIGURE = FIG / "b01_ihdp_benchmark.png"
+BENCHMARK_REPORT = LOGS / "ihdp_benchmark.json"
 DONE = LOGS / "ihdp_benchmark.done"
 COLS = ["t", "y", "y_cf", "mu0", "mu1"] + [f"x{i}" for i in range(1, 26)]
 N_REP = 10
@@ -109,7 +112,7 @@ def plot(summ):
     a1.set_title("IHDP benchmark: error vs the known true effect (10 replications, mean +/- SE)", loc="left",
                  fontsize=11, fontweight="semibold")
     fig.tight_layout()
-    fig.savefig(FIG / "b01_ihdp_benchmark.png", dpi=160, bbox_inches="tight")
+    fig.savefig(BENCHMARK_FIGURE, dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -127,17 +130,20 @@ def main():
                                       pehe_out_se=("pehe_out", "sem")).loc[order]
     print(summ.round(3).to_string())
 
+    archive_outputs("14_ihdp_benchmark", BENCHMARK_REPORT, BENCHMARK_FIGURE)
     plot(summ)
 
     out = {"replications": N_REP, "units": 747, "split": "90/10", "summary": summ.round(4).reset_index().to_dict(orient="records"),
            "per_rep": r.round(4).to_dict(orient="records"), "runtime_s": round(time.time() - t0)}
-    (LOGS / "ihdp_benchmark.json").write_text(json.dumps(out, indent=2))
+    BENCHMARK_REPORT.write_text(json.dumps(out, indent=2))
     DONE.write_text("ok")
 
 
 if __name__ == "__main__":
     if "--plot-only" in sys.argv:  # redraw from the saved summary without refitting
-        plot(pd.DataFrame(json.loads((LOGS / "ihdp_benchmark.json").read_text())["summary"]).set_index("estimator"))
+        summary = json.loads(BENCHMARK_REPORT.read_text())["summary"]
+        archive_outputs("14_ihdp_benchmark", BENCHMARK_FIGURE)
+        plot(pd.DataFrame(summary).set_index("estimator"))
         sys.exit(0)
     try:
         main()

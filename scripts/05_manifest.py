@@ -1,7 +1,7 @@
 """Step 5: record raw-file checksums and row counts at each step in data/README.md.
 
-Run after steps 2-4 and BEFORE deleting any raw file: the SHA-256 is how a later
-re-download can be checked against the exact version used here.
+Run after steps 2-4 and before deleting raw files. Each run verifies the files
+present in Downloads and preserves the original hash if a file has changed.
 """
 import hashlib
 import json
@@ -36,11 +36,20 @@ def main():
     checks_path = LOGS / "raw_checksums.json"
     checks = json.loads(checks_path.read_text()) if checks_path.exists() else {}
     raw = [("payments", y, payments_raw(y)) for y in PAYMENT_YEARS] + [("partd", y, partd_raw(y)) for y in PARTD_YEARS]
-    for kind, y, p in raw:
-        if p.exists() and p.name not in checks:  # keep recorded hashes after raw files are deleted
-            print(f"hashing {p.name} ...", flush=True)
-            checks[p.name] = {"bytes": p.stat().st_size, "sha256": sha256(p)}
-    checks_path.write_text(json.dumps(checks, indent=2))
+    for _, _, path in raw:
+        if not path.is_file():
+            continue  # Keep the last verified record for a removed file.
+
+        print(f"hashing {path.name} ...", flush=True)
+        current = {"bytes": path.stat().st_size, "sha256": sha256(path)}
+        recorded = checks.get(path.name)
+        if recorded is not None:
+            original = recorded.get("original", {"bytes": recorded["bytes"], "sha256": recorded["sha256"]})
+            if current != original:
+                print(f"  {path.name} differs from the original recorded file.", flush=True)
+            if "original" in recorded or current != original:
+                current["original"] = original
+        checks[path.name] = current
 
     L = ["# Data", "",
          "Raw CMS files are read from `~/Downloads` and are never modified. Only the small derived files below are",
@@ -50,10 +59,16 @@ def main():
          "python scripts/03_reduce_partd.py all", "python scripts/04_link.py", "python scripts/05_manifest.py", "```", "",
          f"Built with Python {sys.version.split()[0]}, pandas {pandas.__version__}, pyarrow {pyarrow.__version__}, "
          f"numpy {numpy.__version__}.", "",
-         "## Raw inputs", "", "| File | Size | SHA-256 | Source |", "|---|---|---|---|"]
+         "## Raw inputs", "",
+         "The SHA-256 column shows the most recently verified checksum for each file. "
+         "The original checksum is also shown when a change has been recorded.", "",
+         "| File | Size | SHA-256 | Original SHA-256 | Source |", "|---|---|---|---|---|"]
     for kind, y, p in raw:
         c = checks.get(p.name, {})
-        L.append(f"| `{p.name}` | {mb(c.get('bytes', 0))} | `{c.get('sha256', 'n/a')}` | {SOURCES[kind].format(y=y)} |")
+        original = c.get("original")
+        original_hash = f"`{original['sha256']}`" if original else "—"
+        L.append(f"| `{p.name}` | {mb(c.get('bytes', 0))} | `{c.get('sha256', 'n/a')}` | "
+                 f"{original_hash} | {SOURCES[kind].format(y=y)} |")
 
     L += ["", "## Step 2: Open Payments General Payments -> one row per NPI", "",
           "Kept physicians and non-physician practitioners; dropped teaching hospitals and rows without a valid 10-digit NPI.",
@@ -99,6 +114,7 @@ def main():
                 continue
             md = pq.read_metadata(f)
             L.append(f"| `{f.relative_to(PROJECT / 'data').as_posix()}` | {md.num_rows:,} | {md.num_columns} |")
+    checks_path.write_text(json.dumps(checks, indent=2), encoding="utf-8")
     (PROJECT / "data" / "README.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 

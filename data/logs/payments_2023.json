@@ -43,5 +43,5 @@
   "slim_bytes": 225142577,
   "agg_file": "payments_by_npi_2023.parquet",
   "agg_bytes": 17254285,
-  "seconds": 738
+  "seconds": 316
 }
