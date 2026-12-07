@@ -1,0 +1,18 @@
+{
+  "OP_DTL_GNRL_PGYR2022_P06302026_06032026.csv": {
+    "bytes": 7439205273,
+    "sha256": "6a3922a922af978db4d1d98c4d74db5bc3f34bc56b359854811e9ad7edc0d5ef"
+  },
+  "OP_DTL_GNRL_PGYR2023_P06302026_06032026.csv": {
+    "bytes": 8231891293,
+    "sha256": "b42cca116c8c1873f987bcd7a80931125409716a63a398ebfbf99c9de2537f79"
+  },
+  "Medicare_Part_D_Prescribers_by_Provider_2022.zip": {
+    "bytes": 239962822,
+    "sha256": "99dfb099756030b86ab753a7ebd89919413995358a229957955ff56459e70b37"
+  },
+  "Medicare_Part_D_Prescribers_by_Provider_2024.zip": {
+    "bytes": 256466194,
+    "sha256": "e477aeb31e8fcb33888a5fb9767db9b92f1053a3faa5209367f4dc124d4865f5"
+  }
+}

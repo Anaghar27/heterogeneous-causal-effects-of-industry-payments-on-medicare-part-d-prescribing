@@ -163,7 +163,7 @@ python scripts/13_build_report.py             # reports/pipeline_report.pdf
 | `09` | Measure how strong a hidden factor would need to be to erase the result |
 | `10` | Find which traits drive differences between doctors, and check this on unseen doctors |
 | `11` | Compare small and large practices directly |
-| `12` | Draw descriptive charts for the study cohort and charts from saved model and benchmark summaries |
+| `12` | Generate `reports/figures/t01_final_table_snapshot.png` and the summary charts |
 | `13` | Build the PDF summary |
 
 Summary numbers from each step are saved in `data/logs/`. The detailed tables are in [reports/baseline_sensitivity.md](reports/baseline_sensitivity.md), [reports/baseline_explainability.md](reports/baseline_explainability.md) and [reports/baseline_practice_size.md](reports/baseline_practice_size.md).

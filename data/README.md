@@ -22,8 +22,8 @@ The SHA-256 column shows the most recently verified checksum for each file. The 
 |---|---|---|---|---|
 | `OP_DTL_GNRL_PGYR2022_P06302026_06032026.csv` | 7,439.2 MB | `6a3922a922af978db4d1d98c4d74db5bc3f34bc56b359854811e9ad7edc0d5ef` | — | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2022) |
 | `OP_DTL_GNRL_PGYR2023_P06302026_06032026.csv` | 8,231.9 MB | `b42cca116c8c1873f987bcd7a80931125409716a63a398ebfbf99c9de2537f79` | — | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2023) |
-| `Medicare_Part_D_Prescribers_by_Provider_2022.zip` | 240.0 MB | `99dfb099756030b86ab753a7ebd89919413995358a229957955ff56459e70b37` | `b2bf4e7369cad384fcb32f52a2ad3a8ff6cd1b29f5c7a75640138b7ddd4fb011` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2022) |
-| `Medicare_Part_D_Prescribers_by_Provider_2024.zip` | 256.5 MB | `e477aeb31e8fcb33888a5fb9767db9b92f1053a3faa5209367f4dc124d4865f5` | `09ff4c9bc4adea357c3d5fce842ecabce1d33db523cbd7eb1da45f8c994cdc52` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2024) |
+| `Medicare_Part_D_Prescribers_by_Provider_2022.zip` | 240.0 MB | `99dfb099756030b86ab753a7ebd89919413995358a229957955ff56459e70b37` | — | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2022) |
+| `Medicare_Part_D_Prescribers_by_Provider_2024.zip` | 256.5 MB | `e477aeb31e8fcb33888a5fb9767db9b92f1053a3faa5209367f4dc124d4865f5` | — | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2024) |
 
 ## Step 01: Open Payments General Payments -> one row per NPI
 

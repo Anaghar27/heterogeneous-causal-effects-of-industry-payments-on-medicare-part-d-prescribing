@@ -1,0 +1,404 @@
+{
+  "replications": 10,
+  "units": 11984,
+  "covariates": 48,
+  "split": "80/20",
+  "true_ate": -0.0252,
+  "summary": [
+    {
+      "estimator": "naive",
+      "ate_error": 0.00804,
+      "ate_error_se": 0.0019,
+      "pehe_in": 0.3203,
+      "pehe_out": 0.31892,
+      "pehe_out_se": 0.00295
+    },
+    {
+      "estimator": "IPW",
+      "ate_error": 0.00489,
+      "ate_error_se": 0.00099,
+      "pehe_in": 0.32018,
+      "pehe_out": 0.31887,
+      "pehe_out_se": 0.00295
+    },
+    {
+      "estimator": "DR-learner",
+      "ate_error": 0.00435,
+      "ate_error_se": 0.00086,
+      "pehe_in": 0.31981,
+      "pehe_out": 0.32064,
+      "pehe_out_se": 0.00301
+    },
+    {
+      "estimator": "causal forest",
+      "ate_error": 0.00452,
+      "ate_error_se": 0.00074,
+      "pehe_in": 0.31269,
+      "pehe_out": 0.31993,
+      "pehe_out_se": 0.003
+    }
+  ],
+  "per_rep": [
+    {
+      "rep": 1,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.0224,
+      "ate_error": 0.0028,
+      "pehe_in": 0.32116,
+      "pehe_out": 0.31485
+    },
+    {
+      "rep": 1,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02077,
+      "ate_error": 0.00443,
+      "pehe_in": 0.32117,
+      "pehe_out": 0.31491
+    },
+    {
+      "rep": 1,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.01758,
+      "ate_error": 0.00762,
+      "pehe_in": 0.32126,
+      "pehe_out": 0.31683
+    },
+    {
+      "rep": 1,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.01931,
+      "ate_error": 0.00589,
+      "pehe_in": 0.31379,
+      "pehe_out": 0.315
+    },
+    {
+      "rep": 2,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.03795,
+      "ate_error": 0.01275,
+      "pehe_in": 0.32011,
+      "pehe_out": 0.32033
+    },
+    {
+      "rep": 2,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02997,
+      "ate_error": 0.00477,
+      "pehe_in": 0.31993,
+      "pehe_out": 0.31996
+    },
+    {
+      "rep": 2,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.0289,
+      "ate_error": 0.0037,
+      "pehe_in": 0.31885,
+      "pehe_out": 0.32131
+    },
+    {
+      "rep": 2,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.02873,
+      "ate_error": 0.00353,
+      "pehe_in": 0.31222,
+      "pehe_out": 0.32099
+    },
+    {
+      "rep": 3,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.04074,
+      "ate_error": 0.01554,
+      "pehe_in": 0.31903,
+      "pehe_out": 0.32522
+    },
+    {
+      "rep": 3,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02905,
+      "ate_error": 0.00385,
+      "pehe_in": 0.31865,
+      "pehe_out": 0.32497
+    },
+    {
+      "rep": 3,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.03155,
+      "ate_error": 0.00635,
+      "pehe_in": 0.31801,
+      "pehe_out": 0.32727
+    },
+    {
+      "rep": 3,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.03102,
+      "ate_error": 0.00582,
+      "pehe_in": 0.31105,
+      "pehe_out": 0.32614
+    },
+    {
+      "rep": 4,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.0073,
+      "ate_error": 0.0179,
+      "pehe_in": 0.31873,
+      "pehe_out": 0.32699
+    },
+    {
+      "rep": 4,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.01484,
+      "ate_error": 0.01036,
+      "pehe_in": 0.31839,
+      "pehe_out": 0.3267
+    },
+    {
+      "rep": 4,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02007,
+      "ate_error": 0.00513,
+      "pehe_in": 0.31851,
+      "pehe_out": 0.32875
+    },
+    {
+      "rep": 4,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.01915,
+      "ate_error": 0.00605,
+      "pehe_in": 0.31112,
+      "pehe_out": 0.32708
+    },
+    {
+      "rep": 5,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.01631,
+      "ate_error": 0.00889,
+      "pehe_in": 0.32132,
+      "pehe_out": 0.31478
+    },
+    {
+      "rep": 5,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02034,
+      "ate_error": 0.00486,
+      "pehe_in": 0.32124,
+      "pehe_out": 0.31467
+    },
+    {
+      "rep": 5,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02209,
+      "ate_error": 0.00311,
+      "pehe_in": 0.32109,
+      "pehe_out": 0.31656
+    },
+    {
+      "rep": 5,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.02142,
+      "ate_error": 0.00378,
+      "pehe_in": 0.31336,
+      "pehe_out": 0.31663
+    },
+    {
+      "rep": 6,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.02856,
+      "ate_error": 0.00336,
+      "pehe_in": 0.31742,
+      "pehe_out": 0.32972
+    },
+    {
+      "rep": 6,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.01495,
+      "ate_error": 0.01025,
+      "pehe_in": 0.31742,
+      "pehe_out": 0.33044
+    },
+    {
+      "rep": 6,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.01566,
+      "ate_error": 0.00954,
+      "pehe_in": 0.317,
+      "pehe_out": 0.33142
+    },
+    {
+      "rep": 6,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.01578,
+      "ate_error": 0.00942,
+      "pehe_in": 0.30975,
+      "pehe_out": 0.33196
+    },
+    {
+      "rep": 7,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.02367,
+      "ate_error": 0.00153,
+      "pehe_in": 0.32533,
+      "pehe_out": 0.29721
+    },
+    {
+      "rep": 7,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02986,
+      "ate_error": 0.00466,
+      "pehe_in": 0.32535,
+      "pehe_out": 0.29729
+    },
+    {
+      "rep": 7,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02772,
+      "ate_error": 0.00252,
+      "pehe_in": 0.32471,
+      "pehe_out": 0.29848
+    },
+    {
+      "rep": 7,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.02803,
+      "ate_error": 0.00283,
+      "pehe_in": 0.31746,
+      "pehe_out": 0.298
+    },
+    {
+      "rep": 8,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.02976,
+      "ate_error": 0.00456,
+      "pehe_in": 0.32073,
+      "pehe_out": 0.31671
+    },
+    {
+      "rep": 8,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02218,
+      "ate_error": 0.00302,
+      "pehe_in": 0.32071,
+      "pehe_out": 0.31671
+    },
+    {
+      "rep": 8,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02376,
+      "ate_error": 0.00144,
+      "pehe_in": 0.32052,
+      "pehe_out": 0.31842
+    },
+    {
+      "rep": 8,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.02225,
+      "ate_error": 0.00295,
+      "pehe_in": 0.31389,
+      "pehe_out": 0.31835
+    },
+    {
+      "rep": 9,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.02308,
+      "ate_error": 0.00212,
+      "pehe_in": 0.32054,
+      "pehe_out": 0.31737
+    },
+    {
+      "rep": 9,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02685,
+      "ate_error": 0.00165,
+      "pehe_in": 0.32051,
+      "pehe_out": 0.31747
+    },
+    {
+      "rep": 9,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02719,
+      "ate_error": 0.00199,
+      "pehe_in": 0.32032,
+      "pehe_out": 0.31889
+    },
+    {
+      "rep": 9,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.0262,
+      "ate_error": 0.001,
+      "pehe_in": 0.31354,
+      "pehe_out": 0.31796
+    },
+    {
+      "rep": 10,
+      "estimator": "naive",
+      "ate_true": -0.0252,
+      "ate_est": -0.03616,
+      "ate_error": 0.01096,
+      "pehe_in": 0.31859,
+      "pehe_out": 0.32599
+    },
+    {
+      "rep": 10,
+      "estimator": "IPW",
+      "ate_true": -0.0252,
+      "ate_est": -0.02418,
+      "ate_error": 0.00102,
+      "pehe_in": 0.31846,
+      "pehe_out": 0.32561
+    },
+    {
+      "rep": 10,
+      "estimator": "DR-learner",
+      "ate_true": -0.0252,
+      "ate_est": -0.02312,
+      "ate_error": 0.00208,
+      "pehe_in": 0.31782,
+      "pehe_out": 0.32842
+    },
+    {
+      "rep": 10,
+      "estimator": "causal forest",
+      "ate_true": -0.0252,
+      "ate_est": -0.02124,
+      "ate_error": 0.00396,
+      "pehe_in": 0.31074,
+      "pehe_out": 0.32715
+    }
+  ],
+  "runtime_s": 162
+}

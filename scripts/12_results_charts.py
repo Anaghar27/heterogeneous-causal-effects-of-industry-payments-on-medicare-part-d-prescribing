@@ -1,4 +1,4 @@
-"""Generate the plain-language charts in reports/figures/.
+"""Generate the plain-language charts and dataset snapshot in reports/figures/.
 
 Charts 01-04 describe the 2022 study cohort. Charts 05-13 use the analysis and benchmark summaries in data/logs/.
 """
@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+import pyarrow.parquet as pq  # noqa: E402
 
 from shared import causal_cohort as baseline  # noqa: E402
 from shared.config import LOGS, PROCESSED, PROJECT  # noqa: E402
@@ -75,17 +76,60 @@ def hbar(file, labels, values, title, subtitle, xlabel, fmt, colors=None, lines=
     plt.close(fig)
 
 
+def plot_dataset_snapshot(m, n_columns):
+    """Summarize selected modeling fields using cohort-level statistics."""
+    observed = m["observed_2024"]
+    outcome = baseline.OUTCOMES["mid"]
+    rows = [
+        ("NPI", "Identifier", f"{m['NPI'].nunique():,} unique prescribers"),
+        ("x_log_clms", "2022 predictor", f"Median {np.exp(m['x_log_clms']).median():,.0f} claims"),
+        ("x_brand_share_22", "2022 predictor", f"Median brand-name share {m['x_brand_share_22'].median():.1%}"),
+        ("treated", "2023 exposure", f"{m['treated'].sum():,} paid ({m['treated'].mean():.1%})"),
+        ("observed_2024", "2024 follow-up", f"{observed.sum():,} present, {(~observed).sum():,} absent"),
+        (outcome, "2024 outcome", f"Mean midpoint {m.loc[observed, outcome].mean():.1%} among those present"),
+        ("wide_bounds_2024", "2024 outcome flag",
+         f"{m['wide_bounds_2024'].sum():,} observed rows had bounds wider than {100 * baseline.WIDE_BOUND:g} pp"),
+        ("keep_baseline", "Overlap", f"{m['keep_baseline'].sum():,} retained ({m['keep_baseline'].mean():.1%})"),
+    ]
+
+    fig = plt.figure(figsize=(9, 4.5))
+    top = titles(fig, "Final Medicare Part D modeling table",
+                 f"{len(m):,} prescribers | {n_columns} columns | Selected fields shown")
+    ax = fig.add_axes((0.02, 0.10, 0.96, top - 0.10))
+    ax.set_axis_off()
+    table = ax.table(cellText=rows, colLabels=["Field", "Role", "Summary"], cellLoc="left", colLoc="left",
+                     colWidths=[0.27, 0.21, 0.52], bbox=[0, 0, 1, 1])
+    table.auto_set_font_size(False)
+    table.set_fontsize(10)
+    for (row, column), cell in table.get_celld().items():
+        cell.set_edgecolor("white")
+        if row == 0:
+            cell.set_facecolor(INK)
+            cell.set_text_props(color="white", weight="bold")
+        else:
+            cell.set_facecolor("#EEF2F6" if row % 2 == 0 else "white")
+            cell.set_text_props(color=INK, family="DejaVu Sans Mono" if column == 0 else "DejaVu Sans")
+    fig.text(0.02, 0.045, f"Source file {baseline.MODEL.name}  |  pp = percentage points", fontsize=9, color=MUTED)
+    fig.savefig(OUT / "t01_final_table_snapshot.png", dpi=320)
+    plt.close(fig)
+
+
 def descriptive():
     outcome = baseline.OUTCOMES["mid"]
     corr = {"Brand-name share in 2022": "x_brand_share_22", "Drug cost per prescription": "x_log1p_drug_cost_per_clm",
             "Practice size (claims)": "x_log_clms", "Patients' health risk": "x_risk_score", "Opioid prescribing rate": "x22_opioid_rate"}
-    m = pd.read_parquet(baseline.MODEL, columns=["NPI", "specialty", "treated", "observed_2024", outcome, *corr.values()])
+    columns = ["NPI", "specialty", "treated", "observed_2024", "wide_bounds_2024", "keep_baseline", outcome, *corr.values()]
+    with pq.ParquetFile(baseline.MODEL) as parquet:
+        m = parquet.read(columns=columns).to_pandas()
+        n_columns = parquet.metadata.num_columns
 
     payments = pd.read_parquet(PROCESSED / "payments_by_npi_2023.parquet",
                                columns=["NPI", "total_payment_usd", "payment_count", "food_bev_count"])
     m = m.merge(payments, on="NPI", how="left", validate="one_to_one")
     if not m["total_payment_usd"].fillna(0).gt(0).equals(m["treated"]):
         raise ValueError("2023 payment totals disagree with the study cohort. Run scripts/03_propensity.py again.")
+
+    plot_dataset_snapshot(m, n_columns)
 
     keep = ["Orthopedic Surgery", "Cardiology", "Ophthalmology", "Optometry", "Obstetrics & Gynecology", "Nurse Practitioner",
             "Dentist", "Internal Medicine", "Emergency Medicine", "Student in an Organized Health Care Education/Training Program"]

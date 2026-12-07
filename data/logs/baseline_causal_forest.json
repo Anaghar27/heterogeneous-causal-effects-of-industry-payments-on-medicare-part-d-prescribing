@@ -1,0 +1,143 @@
+{
+  "n": 200000,
+  "ate": 0.4058,
+  "ate_ci": [
+    -0.2116,
+    1.0232
+  ],
+  "cate_sd": 0.2599,
+  "cate_quantiles": {
+    "p5": 0.0189,
+    "p25": 0.2262,
+    "p50": 0.3835,
+    "p75": 0.5679,
+    "p95": 0.871
+  },
+  "importance": {
+    "brand share 2022": 0.2688,
+    "patient risk score": 0.1604,
+    "log cost per claim": 0.152,
+    "log total claims": 0.125,
+    "log beneficiaries": 0.086,
+    "patient mean age": 0.0708,
+    "specialty": 0.0696,
+    "region": 0.0136,
+    "x_benes_suppressed": 0.0123,
+    "share dual-eligible": 0.0118,
+    "share female patients": 0.0097,
+    "share under 65": 0.0041,
+    "x_brand_imputed_22": 0.0038,
+    "x22_share_female_missing": 0.0038,
+    "x22_opioid_rate_missing": 0.0023,
+    "x22_share_dual_missing": 0.002,
+    "x22_share_under65_missing": 0.0017,
+    "opioid prescribing rate": 0.0014,
+    "ruca_group": 0.0009,
+    "x_bene_age_missing": 0.0,
+    "x_risk_score_missing": 0.0
+  },
+  "specialty_mean_cate": [
+    {
+      "specialty": "Nurse Practitioner",
+      "mean": 0.5938,
+      "size": 35294
+    },
+    {
+      "specialty": "Dentist",
+      "mean": 0.101,
+      "size": 22676
+    },
+    {
+      "specialty": "Internal Medicine",
+      "mean": 0.4648,
+      "size": 22673
+    },
+    {
+      "specialty": "Family Practice",
+      "mean": 0.3466,
+      "size": 21016
+    },
+    {
+      "specialty": "Physician Assistant",
+      "mean": 0.3607,
+      "size": 20225
+    },
+    {
+      "specialty": "Student in an Organized Health Care Education/Training Program",
+      "mean": 0.5072,
+      "size": 14413
+    },
+    {
+      "specialty": "Emergency Medicine",
+      "mean": 0.3166,
+      "size": 14113
+    },
+    {
+      "specialty": "Psychiatry",
+      "mean": 0.4766,
+      "size": 4627
+    },
+    {
+      "specialty": "Hospitalist",
+      "mean": 0.5606,
+      "size": 4453
+    },
+    {
+      "specialty": "Obstetrics & Gynecology",
+      "mean": 0.4576,
+      "size": 3974
+    },
+    {
+      "specialty": "Optometry",
+      "mean": 0.3823,
+      "size": 2632
+    },
+    {
+      "specialty": "Other",
+      "mean": 0.3792,
+      "size": 2513
+    },
+    {
+      "specialty": "Psychiatry & Neurology",
+      "mean": 0.5417,
+      "size": 2344
+    },
+    {
+      "specialty": "General Surgery",
+      "mean": 0.3619,
+      "size": 2216
+    },
+    {
+      "specialty": "Neurology",
+      "mean": 0.4073,
+      "size": 1623
+    },
+    {
+      "specialty": "Physical Medicine and Rehabilitation",
+      "mean": 0.388,
+      "size": 1596
+    },
+    {
+      "specialty": "General Practice",
+      "mean": 0.3879,
+      "size": 1512
+    },
+    {
+      "specialty": "Podiatry",
+      "mean": 0.3558,
+      "size": 1459
+    },
+    {
+      "specialty": "Ophthalmology",
+      "mean": 0.5271,
+      "size": 1456
+    },
+    {
+      "specialty": "Cardiology",
+      "mean": 0.3829,
+      "size": 1441
+    }
+  ],
+  "runtime_s": 68,
+  "target": "Exploratory brand-share contrast among prescribers observed in the 2024 file after overlap trimming."
+}
