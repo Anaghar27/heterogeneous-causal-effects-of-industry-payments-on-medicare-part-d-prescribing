@@ -30,8 +30,11 @@ def contrast(control, treated):
     effect = treated_mean - control_mean
     scores = treated_scores - control_scores
     se = scores.std(ddof=1) / np.sqrt(len(scores))
+    return {"unpaid": round(float(control_mean), 4), "paid": round(float(treated_mean), 4), **normal_interval(effect, se)}
+
+
+def normal_interval(effect, se):
     return {
-        "unpaid": round(float(control_mean), 4), "paid": round(float(treated_mean), 4),
         "est": round(float(effect), 4), "se": round(float(se), 4),
         "ci_lo": round(float(effect - 1.96 * se), 4), "ci_hi": round(float(effect + 1.96 * se), 4),
     }
@@ -51,8 +54,8 @@ def subgroup_effects(groups, treated, observed, midpoint_scores, presence_scores
     return sorted(results, key=lambda row: row["n"], reverse=True)
 
 
-def estimate(m, outcome_models):
-    """Fit nuisance models on the stored folds and estimate contrasts on the overlap sample."""
+def fit_arm_scores(m, outcome_models):
+    """Fit on the stored folds, returning arm-specific scores on the overlap sample."""
     spec = baseline.SPEC
     X = baseline.features(m)
     treated = m["treated"].to_numpy(bool)
@@ -66,25 +69,35 @@ def estimate(m, outcome_models):
     presence = observed.astype(float)
     mu0, mu1 = outcome_models(X, treated, presence, fold)
     presence_scores = arm_scores(presence, treated, e, mu0, mu1)[keep]
-    unpaid_presence, paid_presence = 100 * presence_scores.T
-    followup = contrast((unpaid_presence.mean(), unpaid_presence), (paid_presence.mean(), paid_presence))
 
-    shares = {}
+    brand_scores = {}
     for endpoint, column in baseline.OUTCOMES.items():
         # A prescriber outside the 2024 file contributes zero to the sum, and zero
         # to the denominator. Their individual brand share remains undefined.
         contribution = np.where(observed, 100 * m[column].to_numpy(), 0)
         mu0, mu1 = outcome_models(X, treated, contribution, fold)
-        scores = arm_scores(contribution, treated, e, mu0, mu1)[keep]
+        brand_scores[endpoint] = arm_scores(contribution, treated, e, mu0, mu1)[keep]
+    return presence_scores, brand_scores
+
+
+def estimate(m, outcome_models):
+    """Estimate follow-up and brand-share contrasts on the overlap sample."""
+    presence_scores, brand_scores = fit_arm_scores(m, outcome_models)
+    unpaid_presence, paid_presence = 100 * presence_scores.T
+    followup = contrast((unpaid_presence.mean(), unpaid_presence), (paid_presence.mean(), paid_presence))
+
+    shares = {}
+    for endpoint, scores in brand_scores.items():
         means, influence = observed_share(scores, presence_scores)
         shares[endpoint] = [(means[arm], influence[:, arm]) for arm in (0, 1)]
-        if endpoint == "mid":
-            midpoint_scores = scores
 
     midpoint = contrast(*shares["mid"])
     lower = contrast(shares["hi"][0], shares["lo"][1])
     upper = contrast(shares["lo"][0], shares["hi"][1])
-    m = m.loc[keep]
+    m = m.loc[m[f"keep_{baseline.SPEC}"]]
+    observed = m["observed_2024"].to_numpy(bool)
+    treated = m["treated"].to_numpy(bool)
+    midpoint_scores = brand_scores["mid"]
     crude = m.loc[m["observed_2024"]].groupby("treated")[baseline.OUTCOMES["mid"]].mean()
     volume = pd.cut(m["x_log_clms"], [-np.inf, np.log(50), np.log(500), np.inf],
                     labels=["Fewer than 50", "50–499", "500 or more"], right=False)
@@ -102,7 +115,7 @@ def estimate(m, outcome_models):
             "suppression_ci_95": [lower["ci_lo"], upper["ci_hi"]],
         },
         "subgroup_midpoint_exploratory": {
-            "specialty": subgroup_effects(m["specialty"], treated[keep], observed[keep], midpoint_scores, presence_scores),
-            "baseline_claim_volume": subgroup_effects(volume, treated[keep], observed[keep], midpoint_scores, presence_scores),
+            "specialty": subgroup_effects(m["specialty"], treated, observed, midpoint_scores, presence_scores),
+            "baseline_claim_volume": subgroup_effects(volume, treated, observed, midpoint_scores, presence_scores),
         },
     }

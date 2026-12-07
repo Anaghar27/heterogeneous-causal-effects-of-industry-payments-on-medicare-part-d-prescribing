@@ -2,7 +2,7 @@
 
 Pharmaceutical manufacturers routinely make payments to physicians, such as sponsored meals, speaking fees, and consulting fees, and these payments are publicly reported through the Centers for Medicare & Medicaid Services (CMS) Open Payments program. Prior studies have shown that physicians who receive such payments prescribe more brand name drugs [1, 2]. This association, however, mixes the effect of the payment with the fact that manufacturers target high volume specialists who would prescribe more brand name drugs regardless. A single average effect also hides the question that matters most to payers and regulators: for which prescribers do payments change behavior the most? Our domain problem is therefore to provide an honest, segmented estimate of how much industry payments shift brand name prescribing in Medicare Part D. Our analytic problem is to estimate, from confounded observational data, both the average treatment effect (ATE) and the conditional average treatment effect (CATE) of receiving at least one industry payment on subsequent brand name prescribing, and to identify the prescriber characteristics that modify that effect.
 
-We link two public CMS datasets by National Provider Identifier (NPI): Open Payments General Payments [3] and Medicare Part D Prescribers by Provider [4]. The exposure includes payments associated with drugs, biologics, devices, and medical supplies. The revised analysis compares prescribers with similar 2022 characteristics and examines differences across baseline subgroups. Sensitivity analysis for unmeasured confounding is planned.
+We link two public CMS datasets by National Provider Identifier (NPI): Open Payments General Payments [3] and Medicare Part D Prescribers by Provider [4]. The exposure includes payments associated with drugs, biologics, devices, and medical supplies. The revised analysis compares prescribers with similar 2022 characteristics, examines differences across baseline subgroups, and evaluates sensitivity to unmeasured confounding.
 
 **DS5500 Data Science Capstone, Group 16:** Anagha Raveendra, Rohan Chandrashekhar, Sri Sai Charan Yarlagadda. Sponsor: Prof. Kylie Bemis.
 
@@ -33,7 +33,9 @@ We link two public CMS datasets by National Provider Identifier (NPI): Open Paym
 | Week 2: calibrated propensity models, weighting and love plot, overlap diagnostics, IHDP benchmark | Oct 26 - Nov 6 | Complete |
 | Week 2: first doubly robust ATE and CATE estimates, causal forest cross-check | Oct 26 - Nov 6 | Complete (first run) |
 | Revised causal design: 2022 eligibility, 2024 follow-up, crossed suppression endpoints | | Implemented |
-| Next: sensitivity analysis, Layer B explainability, ACIC and Twins benchmarks, payment amount as treatment, final report | | Planned |
+| Unmeasured-confounding sensitivity for the revised midpoint | | Implemented |
+| Layer B explainability: SHAP, a short policy tree, and held-out ranking | | Implemented |
+| Next: ACIC and Twins benchmarks, payment amount as treatment, final report | | Planned |
 
 Week 1 replaced the synthetic pilot results used in the proposal with results on the real CMS files. Week 2 completed stage 3 (propensity modeling and balancing) and ran stage 4 for the first time.
 
@@ -57,7 +59,8 @@ Week 1 replaced the synthetic pilot results used in the proposal with results on
 ├── requirements.txt          pinned package versions
 ├── scripts/
 │   ├── config.py             paths, years, raw file names, NPI cleaning
-│   ├── 01_inspect_schemas.py ... 11_build_report.py   data pipeline and EDA (Week 1)
+│   ├── 01_inspect_schemas.py ... 10_eda_extended.py   data pipeline and EDA (Week 1)
+│   ├── 11_build_report.py                          local PDF of the revised Medicare analysis
 │   └── 12_propensity.py ... 15_causal.py             propensity, balance, IHDP, causal estimates (Week 2)
 ├── data/
 │   ├── README.md             raw-file checksums and row counts at each step (generated)
@@ -105,12 +108,15 @@ python scripts/07_clean_features.py
 python scripts/08_eda.py
 python scripts/09_feature_check.py
 python scripts/10_eda_extended.py
-python scripts/11_build_report.py             # optional local PDF summary
 python scripts/12_propensity.py               # build the 2022 cohort and fit cross-fitted propensity scores
 python scripts/13_balance.py                  # balance on the trimmed 2022 cohort and overlap by specialty
 python scripts/14_ihdp_benchmark.py           # optional: needs data/external/ihdp/
 python scripts/15_causal.py dr                # adjusted follow-up and brand-share contrasts, suppression bounds
 python scripts/15_causal.py forest            # optional: exploratory forest among observed 2024 prescribers
+python scripts/16_sensitivity.py              # unmeasured-confounding sensitivity of the revised midpoint
+python scripts/17_explain_effects.py           # SHAP, short policy tree, and held-out ranking
+python scripts/18_practice_size.py             # direct practice-size gap, suppression bounds, and follow-up
+python scripts/11_build_report.py              # build the local PDF from the revised Medicare results
 ```
 
 - **Memory:** payments are read in 1,000,000-row chunks, so peak memory stays near 1.5 GB regardless of file size. The full pipeline runs on a 16 GB laptop.
@@ -130,6 +136,12 @@ Before replacing an existing Markdown report, PDF, figure, or associated modelin
 - **Suppression and subgroups.** Observed outcomes with wide suppression intervals remain in the cohort. The lower contrast uses the lower brand-share endpoints for paid and the upper endpoints for unpaid, with the reverse for the upper contrast. Subgroup estimates by 2022 specialty and volume are exploratory. The optional complete-case causal forest describes prescribers observed in 2024 and targets a different contrast.
 - **Outputs.** Revised summaries use `data/logs/baseline_*.json`, the modeling table is `data/processed/baseline_model_2023_2024.parquet`, and revised figures go to `reports/figures/model/baseline/`. The Week 2 results below describe the original run. To reproduce that run, pass `--legacy` to steps 12, 13, and 15.
 
+Step 16 uses the same trimmed cohort and midpoint as Step 15. It reports the strength an omitted factor would need on the outcome and payment-weight scales for worst-case bias bounds to include zero. It calibrates those scales by refitting models with 2022 specialty or 2022 brand share omitted. The [table](reports/baseline_sensitivity.md) and [figure](reports/figures/model/baseline/c05_unmeasured_confounding.png) show estimated bias ranges for the midpoint. The claim-suppression range is reported separately. [Sensitivity method](https://arxiv.org/abs/2112.13398)
+
+Step 17 follows the original Layer B plan. It splits the 2022 cohort into separate samples for fitting adjustment models, training the conditional effect model and tree, and evaluating predictions. The [Layer B report](reports/baseline_explainability.md) includes grouped SHAP contributions, a two-level policy tree, and held-out estimates for the predicted effect bands. The tree summarizes patterns in the model's estimated midpoint contrast.
+
+Step 18 compares prescribers with fewer than 50 baseline claims with those who had at least 500. The [practice-size report](reports/baseline_practice_size.md) gives the direct gap, its confidence interval, and crossed claim-suppression bounds. It also reports 2024 presence and weighted balance within each practice-size group.
+
 ## Pipeline in detail
 
 | Script | What it does | Main output |
@@ -144,11 +156,14 @@ Before replacing an existing Markdown report, PDF, figure, or associated modelin
 | `08_eda.py` | EDA tables and charts | [reports/eda_summary.md](reports/eda_summary.md), [reports/figures/](reports/figures/) |
 | `09_feature_check.py` | Do unused Part D columns matter as confounders? | `logs/feature_check.json` |
 | `10_eda_extended.py` | Outcome drivers, separability, propensity matching | `reports/report/` (local) |
-| `11_build_report.py` | Local PDF summary of all steps | `reports/report/` (local) |
+| `11_build_report.py` | Local PDF of the revised Medicare analysis and its figures | `reports/report/pipeline_report.pdf` |
 | `12_propensity.py` | Build the 2022 cohort; fit cross-fitted propensities and apply overlap trimming | `processed/baseline_model_2023_2024`, `logs/baseline_propensity.json` |
 | `13_balance.py` | Balance on the trimmed cohort, overlap by specialty, and SHAP for payment prediction | `logs/baseline_balance.json`, `reports/figures/model/baseline/` |
 | `14_ihdp_benchmark.py` | Naive, IPW, DR-learner and causal forest on IHDP, scored against known effects | `logs/ihdp_benchmark.json`, `reports/figures/model/b01` |
 | `15_causal.py` | `dr`: adjusted follow-up and observed brand-share contrasts, crossed suppression endpoints, and baseline subgroups. `forest`: exploratory complete-case model | `logs/baseline_causal_dr.json`, `logs/baseline_causal_forest.json`, `reports/figures/model/baseline/` |
+| `16_sensitivity.py` | Unmeasured-confounding bias bounds, threshold for zero, and observed benchmarks | `logs/baseline_sensitivity.json`, `reports/baseline_sensitivity.md`, `reports/figures/model/baseline/c05_unmeasured_confounding.png` |
+| `17_explain_effects.py` | SHAP on a conditional effect model, two-level policy tree, and held-out ranking | `logs/baseline_explainability.json`, `reports/baseline_explainability.md`, `reports/figures/model/baseline/c06`–`c07` |
+| `18_practice_size.py` | Direct comparison by baseline practice size, suppression bounds, and follow-up diagnostics | `logs/baseline_practice_size.json`, `reports/baseline_practice_size.md`, `reports/figures/model/baseline/c08_practice_size.png` |
 
 ### Step 2: Open Payments reduction
 
@@ -417,7 +432,7 @@ Adjustment removes about 72% of the raw difference, and the two estimators agree
 
 ## Limitations
 
-- **Unmeasured confounding.** Manufacturers may target prescribers already about to adopt new brand-name drugs. A sensitivity analysis is planned [14].
+- **Unmeasured confounding.** Manufacturers may target prescribers already about to adopt new brand-name drugs. The [revised sensitivity analysis](reports/baseline_sensitivity.md) quantifies how much confounding would bring the midpoint to zero.
 - **Suppression.** Outcome results must be reported at the low, middle and high bounds. Brand cost is a secondary outcome only.
 - **No baseline for new prescribers.** 16% of prescribers are new in 2024; their estimated effect is negative but unreliable, and they are reported separately.
 - **Thin overlap** for trainees, cardiology, ophthalmology and gastroenterology.
@@ -430,11 +445,9 @@ Adjustment removes about 72% of the raw difference, and the two estimators agree
 
 Week 2's four steps (calibrated propensity models, weighted sample and love plot, overlap diagnostics, IHDP benchmark) are done, along with a first run of the causal models. Next:
 
-1. **Sensitivity analysis** [14]: how strong would an unmeasured confounder have to be to erase the effect.
-2. **Layer B explainability:** SHAP on the CATE model and a short policy tree of who responds.
-3. **More benchmarks:** ACIC and Twins [12, 13].
-4. **Payment amount and type as treatments.**
-5. **Causal forest on the full cohort**, and a subgroup-order comparison with the DR-learner.
+1. **More benchmarks:** ACIC and Twins [12, 13].
+2. **Payment amount and type as treatments.**
+3. **Causal forest on the full cohort**, and a subgroup-order comparison with the DR-learner.
 
 ## Data handling and privacy
 

@@ -59,10 +59,10 @@ def design(m):
     return X
 
 
-def logistic(num):
+def logistic(num, cat=eda.CAT):
     numeric = make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True), StandardScaler())
     pre = ColumnTransformer([("num", numeric, num),
-                             ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), eda.CAT)])
+                             ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), cat)])
     return make_pipeline(pre, LogisticRegression(max_iter=2000, C=1.0))
 
 

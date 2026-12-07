@@ -1,10 +1,8 @@
-"""Step 11: build the private PDF report of everything done so far (reports/report/pipeline_report.pdf, git-ignored).
-
-Every number is read from data/logs/*.json and reports/report/extended_stats.json, so re-running the
-pipeline and then this script keeps the report in sync.
-"""
+"""Build reports/report/pipeline_report.pdf from the revised Medicare analysis."""
 import datetime as dt
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 from reportlab.lib import colors
@@ -20,9 +18,8 @@ from config import LOGS, PROJECT
 from report_versions import archive_outputs
 
 OUT = PROJECT / "reports" / "report"
-FIG_BASE = PROJECT / "reports" / "figures"
-FIG_EXT = OUT / "figures"
-INK, INK2, RULE, BAND, ACCENT = "#0b0b0b", "#52514e", "#c3c2b7", "#f0efec", "#2a78d6"
+FIG_REVISED = PROJECT / "reports" / "figures" / "model" / "baseline"
+INK, INK2, RULE = "#0b0b0b", "#52514e", "#c3c2b7"
 
 ss = getSampleStyleSheet()
 H1 = ParagraphStyle("H1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=16, leading=20,
@@ -38,7 +35,7 @@ TITLE = ParagraphStyle("T", parent=H1, fontSize=22, leading=27, spaceAfter=6)
 
 
 def load(name):
-    return json.loads((LOGS / name).read_text())
+    return json.loads((LOGS / name).read_text(encoding="utf-8"))
 
 
 def p(text):
@@ -50,8 +47,7 @@ def bullets(items):
                         start="-", leftIndent=12, bulletFontSize=9)
 
 
-def table(df, widths=None, index=False):
-    df = df.reset_index() if index else df
+def table(df, widths):
     data = [[Paragraph(str(c), CELLB) for c in df.columns]]
     for row in df.itertuples(index=False):
         data.append([Paragraph(fmt(v), CELL) for v in row])
@@ -67,15 +63,7 @@ def table(df, widths=None, index=False):
 
 
 def fmt(v):
-    if isinstance(v, bool):
-        return "yes" if v else "no"
-    if isinstance(v, int):
-        return f"{v:,}"
-    if isinstance(v, float):
-        if pd.isna(v):
-            return ""
-        return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:,.3f}".rstrip("0").rstrip(".") if v % 1 else f"{v:,.0f}"
-    return str(v)
+    return f"{v:,}" if isinstance(v, int) else str(v)
 
 
 def fig(path, caption, width=6.5):
@@ -88,268 +76,228 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(colors.HexColor(INK2))
-    canvas.drawString(0.8 * inch, 0.5 * inch, "Industry payments and Part D brand prescribing - data preparation and EDA (internal)")
+    canvas.drawString(0.8 * inch, 0.5 * inch, "Industry payments and Part D brand prescribing")
     canvas.drawRightString(7.7 * inch, 0.5 * inch, f"page {doc.page}")
     canvas.restoreState()
 
 
+def point_range(lo, hi):
+    return f"{lo:+.2f} to {hi:+.2f}"
+
+
+def contrast_ci(result):
+    return f"{result['est']:+.2f} ({point_range(result['ci_lo'], result['ci_hi'])})"
+
+
+def suppression_range(brand):
+    return point_range(brand["suppression_lower"]["est"], brand["suppression_upper"]["est"])
+
+
+def revised_summary(results):
+    dr = results["baseline_causal_dr"]
+    ps = results["baseline_propensity"]["baseline"]
+    brand = dr["brand_share_among_observed_pp"]
+    findings = [
+        f"The study follows <b>{ps['n']:,} prescribers</b> who appeared in 2022 Medicare Part D and had no recorded "
+        f"2022 General Payment. It compares 2024 prescribing by 2023 payment status using only 2022 adjustment variables. "
+        f"The comparison retains <b>{dr['n']:,}</b> prescribers with comparable payment probabilities.",
+        f"The adjusted difference in 2024 brand-name claim share was <b>{contrast_ci(brand['midpoint'])} percentage "
+        f"points</b> using midpoint values for hidden claims (95% confidence interval in parentheses). The estimated "
+        f"range allowing for hidden claims was <b>{suppression_range(brand)} points</b>.",
+        f"The adjusted difference in appearing in the 2024 Part D file was <b>"
+        f"{contrast_ci(dr['observed_in_partd_2024_pp'])} points</b>. Brand share is estimated among prescribers who would "
+        "appear under each payment scenario, and the composition of those groups can differ.",
+    ]
+    if sensitivity := results.get("baseline_sensitivity"):
+        strength = sensitivity["equal_strength_to_include_zero"]
+        findings.append(f"In the sensitivity analysis, an omitted factor with <b>{strength:.2%}</b> strength on both "
+                        "the outcome and payment-weight scales could bring the midpoint to zero under worst-case alignment.")
+    if explain := results.get("baseline_explainability"):
+        ranking = explain["heldout_ranking"]["highest_minus_lowest_pp"]
+        findings.append(f"On a held-out sample, the highest and lowest predicted bands differed by "
+                        f"<b>{contrast_ci(ranking)} points</b>. Differences in the size of the estimates remain exploratory.")
+    if practice := results.get("baseline_practice_size"):
+        gap = practice["practice_size_gap_pp"]
+        findings.append(f"The midpoint estimate was <b>{gap['midpoint']['est']:+.2f} points</b> higher for prescribers with "
+                        f"fewer than 50 claims than for those with 500 or more claims in 2022. Allowing for hidden claims "
+                        f"put the gap between <b>{point_range(*gap['suppression_range'])} points</b>.")
+    return findings
+
+
+def primary_results(dr, propensity, balance):
+    ps = propensity["baseline"]
+    brand = dr["brand_share_among_observed_pp"]
+    present = dr["observed_in_partd_2024_pp"]
+    followup = []
+    for label, counts in dr["followup_counts"].items():
+        followup.append([label.title(), propensity["followup_before_trimming"][label]["eligible"], counts["eligible"],
+                         counts["observed_2024"], counts["absent_2024"],
+                         f"{counts['observed_2024'] / counts['eligible']:.1%}"])
+    outcomes = []
+    for name, values in (("2024 Part D presence", present), ("Brand-name claim share, midpoint", brand["midpoint"])):
+        outcomes.append([name, f"{values['unpaid']:.2f}%", f"{values['paid']:.2f}%", contrast_ci(values)])
+    model = {"lr": "logistic regression", "lr_cal": "calibrated logistic regression",
+             "gb": "gradient boosting", "gb_cal": "calibrated gradient boosting"}[ps["primary"]]
+    metric = ps["metrics"][ps["primary"]]
+    s = [PageBreak(), Paragraph("1. Revised cohort and main results", H1),
+         p("The study links CMS Open Payments to Medicare Part D using the prescriber's National Provider Identifier. "
+           "It starts with individual prescribers in the 2022 Part D file who had no recorded General Payment that year. "
+           "Exposure is any positive 2023 General Payment. Adjustment uses 2022 prescribing, prescriber and patient characteristics."),
+         p(f"The selected payment model used {model} and had an AUC of {metric['auc']:.3f} on held-out folds. "
+           f"The overlap rule trims payment probabilities below {ps['crump_alpha']:.2%} and above {1 - ps['crump_alpha']:.2%}. "
+           f"It removed {ps['pct_trimmed_crump']:.2f}% of the cohort."),
+         table(pd.DataFrame(followup, columns=["2023 payment", "Eligible in 2022", "Retained", "In 2024 file", "Absent in 2024", "% in 2024"]),
+               widths=[1.05 * inch, 1.1 * inch, 1.0 * inch, 1.1 * inch, 1.15 * inch, 1.0 * inch])]
+    if balance:
+        summary = balance["baseline"]["summary"]
+        s.append(p(f"In the retained cohort, the largest standardized difference across the measured covariates fell from "
+                   f"{summary['unweighted']['max_abs_smd']:.3f} before weighting to "
+                   f"{summary['IPW (trimmed)']['max_abs_smd']:.3f} after weighting."))
+    s.extend([
+        Paragraph("Adjusted differences", H2),
+        p("Doubly robust estimates combine the payment model and outcome models fit on separate folds from the records "
+          "they predict. Brand share under each payment scenario divides the expected contribution from observed prescribers "
+          "by the probability of appearing under that scenario. Prescribers absent in 2024 contribute to the presence estimate "
+          "and have undefined individual brand share. Observed prescribers with wide claim bounds remain in the analysis."),
+        table(pd.DataFrame(outcomes, columns=["2024 outcome", "Unpaid", "Paid", "Paid minus unpaid, points (95% CI)"]),
+              widths=[2.1 * inch, 0.8 * inch, 0.8 * inch, 2.7 * inch]),
+        fig(FIG_REVISED / "c01_brand_share.png", "The midpoint interval reflects sampling uncertainty. The wider range "
+            "allows hidden claim counts to vary in opposite directions in the paid and unpaid groups.", 5.6),
+        p(f"The suppression range is <b>{suppression_range(brand)} points</b>. The 95% interval around its estimated "
+          f"endpoints is <b>{point_range(*brand['suppression_ci_95'])} points</b>. The direction of the midpoint estimate "
+          "is uncertain once hidden claims are allowed to vary."),
+    ])
+    return s
+
+
+def robustness_results(sensitivity, forest):
+    s = [PageBreak(), Paragraph("2. Sensitivity and model checks", H1)]
+    if sensitivity:
+        strength = sensitivity["equal_strength_to_include_zero"]
+        benchmarks = [[row["omitted_features"], point_range(*row["bounds_pp"])] for row in sensitivity["benchmarks"]]
+        s.extend([
+            Paragraph("Unmeasured confounding", H2),
+            p(f"An omitted factor could bring the midpoint to zero at <b>{strength:.2%}</b> equal strength on the outcome "
+              "and payment-weight scales under the most adverse alignment. Outcome strength measures how much residual "
+              "variation the factor could explain. Payment-weight strength measures how much the factor could change the "
+              "inverse weights used to make the paid and unpaid groups comparable."),
+            fig(FIG_REVISED / "c05_unmeasured_confounding.png", "Worst-case bias ranges for the midpoint estimate. These "
+                "ranges isolate unmeasured confounding. Sampling uncertainty and hidden claims are assessed separately.", 4.9),
+            p("Refitting the models without each baseline feature gives two reference points for how strong an omitted factor could be."),
+            table(pd.DataFrame(benchmarks, columns=["Omitted feature used as a benchmark", "Midpoint bias range (points)"]),
+                  widths=[3.3 * inch, 3.1 * inch]),
+        ])
+    if forest:
+        s.extend([
+            Paragraph("Exploratory causal forest", H2),
+            p(f"The forest estimated an average midpoint difference of <b>{forest['ate']:+.2f} points</b> "
+              f"(95% CI {point_range(*forest['ate_ci'])}) in {forest['n']:,} overlap-eligible prescribers observed in 2024. "
+              "Its target is the observed 2024 sample. The primary analysis estimates a brand-share difference using "
+              "the estimated probability of appearing under each payment scenario."),
+        ])
+    return s
+
+
+def heterogeneity_results(explain):
+    splits = explain["splits"]
+    ranking = explain["heldout_ranking"]
+    bands = [[row["band"], row["n"], f"{row['mean_prediction_pp']:+.2f}", contrast_ci(row)] for row in ranking["groups"]]
+    top_leaf = max(explain["policy_tree"], key=lambda row: row["tree_prediction_pp"])
+    overlap = explain["propensity_overlap"]
+    return [
+        PageBreak(), Paragraph("3. What held up on unseen data", H1),
+        p(f"Adjustment models used {splits['adjustment_training']:,} prescribers. The effect model and tree trained on "
+          f"{splits['effect_learning_retained']:,} different prescribers, and their predictions were evaluated on "
+          f"another {splits['heldout_evaluation_retained']:,}. Effect training and evaluation used estimated "
+          f"payment probabilities between {overlap[0]:.0%} and {overlap[1]:.0%}."),
+        table(pd.DataFrame(bands, columns=["Predicted band", "Held-out N", "Predicted (points)", "Held-out estimate (95% CI)"]),
+              widths=[1.2 * inch, 1.05 * inch, 1.5 * inch, 2.65 * inch]),
+        p(f"The highest predicted band exceeded the lowest by <b>{contrast_ci(ranking['highest_minus_lowest_pp'])} points</b> "
+          "on held-out data. The observed estimates were closer together than the model predicted."),
+        fig(FIG_REVISED / "c06_effect_shap.png", f"SHAP contributions for {explain['shap']['n']:,} held-out prescribers show "
+            "which 2022 features drove the model's predictions.", 4.6),
+        fig(FIG_REVISED / "c07_policy_tree.png", "The two-level tree summarizes the fitted model and shows the held-out "
+            "estimates for its groups.", 4.8),
+        p(f"The highest-predicted tree group was defined by {top_leaf['rule']}. Its predicted difference was "
+          f"{top_leaf['tree_prediction_pp']:+.2f} points, with a held-out estimate of "
+          f"<b>{contrast_ci(top_leaf['estimated_pp'])} points</b>. The held-out interval includes zero."),
+    ]
+
+
+def practice_results(practice):
+    gap = practice["practice_size_gap_pp"]
+    rows = [[label, contrast_ci(row["brand_share_pp"]["midpoint"]), point_range(*row["brand_share_pp"]["suppression_range"])]
+            for label, row in practice["groups"].items()]
+    rows.append(["Lower minus higher volume", contrast_ci(gap["midpoint"]), point_range(*gap["suppression_range"])])
+    followup = []
+    for label, group in practice["groups"].items():
+        for arm, row in group["counts"].items():
+            followup.append([label, arm.title(), row["eligible"], f"{row['observed_pct']:.1f}%",
+                             f"{row['wide_among_observed_pct']:.1f}%"])
+    return [
+        PageBreak(), Paragraph("4. Practice-size comparison", H1),
+        p("Practice size is each prescriber's claim volume in 2022. The comparison uses the same models and overlap rule "
+          "as the primary analysis and focuses on the two ends of the volume distribution."),
+        table(pd.DataFrame(rows, columns=["2022 claims per prescriber", "Midpoint (95% CI), points", "Suppression range, points"]),
+              widths=[2.0 * inch, 2.15 * inch, 2.25 * inch]),
+        fig(FIG_REVISED / "c08_practice_size.png", "The suppression range for the gap combines the lower endpoint from "
+            "one volume group with the upper endpoint from the other.", 5.6),
+        p(f"The 95% interval around the estimated suppression bounds for the gap is "
+          f"<b>{point_range(*gap['suppression_ci_95'])} points</b>. Hidden claims allow for a gap in either direction."),
+        Paragraph("Follow-up and data quality", H2),
+        table(pd.DataFrame(followup, columns=["2022 claims", "2023 payment", "Retained", "In 2024 file", "Wide bounds among observed"]),
+              widths=[1.25 * inch, 1.1 * inch, 1.0 * inch, 1.0 * inch, 2.05 * inch]),
+        p("Wide bounds span more than 10 percentage points. Lower-volume prescribers appeared less often in the 2024 file "
+          "and had wider bounds more often when observed."),
+        p(f"The adjusted paid-minus-unpaid difference in 2024 presence was "
+          f"{practice['groups']['Fewer than 50']['followup_pp']['est']:+.2f} points for lower-volume prescribers and "
+          f"{practice['groups']['500 or more']['followup_pp']['est']:+.2f} points for higher-volume prescribers. "
+          "Differences in which prescribers appear can contribute to the estimated brand-share gap."),
+    ]
+
+
 def main():
-    pay = {y: load(f"payments_{y}.json") for y in (2022, 2023)}
-    pdx = {y: load(f"partd_{y}.json") for y in (2022, 2023, 2024)}
-    link = load("link.json")
-    clean = load("clean_features.json")
-    low = load("low_payment_check.json")
-    fchk = load("feature_check.json")
-    sums = load("raw_checksums.json")
-    ext = json.loads((OUT / "extended_stats.json").read_text())
-    main_l = link["analytic_2023_2024"]
-    sep, mat = ext["separability"], ext["matching"]
-    att = pd.DataFrame(mat["att"])
-    att_mid = att[att["bounds"] == "mid"].set_index("outcome")["ATT_pts"]
-    low_mid = pd.DataFrame(low["estimates"]).query("bounds == 'mid'").set_index("group")["effect_pts"]
+    required = {"baseline_propensity": "12_propensity.py", "baseline_causal_dr": "15_causal.py dr"}
+    for name, command in required.items():
+        if not (LOGS / f"{name}.json").is_file():
+            raise SystemExit(f"Missing {name}.json. Run python scripts/{command} before building the report.")
 
-    s = []
-    # ---------------- title + summary
-    s += [Spacer(1, 30), Paragraph("Industry Payments and Brand-Name Prescribing in Medicare Part D", TITLE),
-          Paragraph(f"Data preparation, linkage and exploratory analysis - internal report, {dt.date.today():%B %d, %Y}", SMALL),
-          Spacer(1, 18), Paragraph("Summary", H2)]
-    s.append(bullets([
-        f"Linked CMS Open Payments (2022, 2023) to Medicare Part D Prescribers by Provider (2022-2024) on NPI. "
-        f"Main cohort: payments 2023 -> prescribing 2024, with 2022 as the pre-payment baseline: "
-        f"<b>{clean['final_rows']:,} prescribers</b> after cleaning, <b>{clean['pct_treated']}% paid</b>.",
-        f"CMS hides small counts. Hidden brand-claim counts were bounded exactly from Total = Brand + Generic + Other "
-        f"(the identity holds in 100% of fully reported rows); the bound is at most 9 claims wide.",
-        f"Paid prescribers differ before payment (larger, higher 2022 brand share, different specialties). "
-        f"The raw paid-unpaid gap in 2024 brand share is {mat['raw_diff_pts']:.1f} points; after matching within "
-        f"specialty on the propensity score it is <b>{att_mid['brand share 2024']:.2f} points</b>.",
-        f"Larger payments go with larger rises in brand share (adjusted screen: +{low_mid['usd_1_25']:.2f}, "
-        f"+{low_mid['usd_25_100']:.2f}, +{low_mid['usd_100_1k']:.2f}, +{low_mid['usd_gt_1k']:.2f} points from $1-25 to >$1k).",
-        f"Overlap is good: propensity AUC {sep['auc_logistic']:.3f} (logistic) / {sep['auc_gbm']:.3f} (boosting); "
-        f"{sep['overlap_logistic']['pct_ps_0.1_0.9']}% of prescribers have a propensity between 0.1 and 0.9.",
-        "These are descriptive and screening results. The causal model (ATE/CATE with robustness bounds) is the next step.",
-    ]))
-    s.append(PageBreak())
-
-    # ---------------- 1. data
-    s.append(Paragraph("1. Data sources", H1))
-    s.append(p("All inputs are public CMS files read from the local Downloads folder. The table shows the most recently "
-               "verified SHA-256 checksums. The data manifest also records the original checksums for files that changed."))
-    rows = []
-    for name, c in sums.items():
-        kind = "Open Payments General" if name.startswith("OP_") else "Part D by Provider"
-        rows.append({"file": name, "dataset": kind, "size (MB)": round(c["bytes"] / 1e6, 1), "SHA-256 (first 16)": c["sha256"][:16]})
-    s.append(table(pd.DataFrame(rows), widths=[2.9 * inch, 1.3 * inch, 0.8 * inch, 1.5 * inch]))
-    s.append(Paragraph("Pipeline", H2))
-    steps = pd.DataFrame([
-        ["01", "Inspect schemas (first 100k rows)", "column mapping"],
-        ["02", "Reduce payments in 1M-row chunks", "slim row-level file + one row per NPI"],
-        ["03", "Reduce Part D, bound suppressed cells", "one row per NPI per year"],
-        ["04", "Link on NPI (Part D = left)", "analytic_2023_2024, analytic_2022_2023"],
-        ["05", "Checksums and row counts", "data/README.md"],
-        ["06", "Low-payment screen (DiD-style)", "dose-response estimates"],
-        ["07", "Clean and engineer features", "model_2023_2024 (main modeling table)"],
-        ["08", "EDA", "reports/figures, eda_summary.md"],
-        ["09", "Test unused Part D features", "feature_check.json"],
-        ["10", "Extended EDA, separability, matching", "this report's figures"],
-    ], columns=["script", "what it does", "output"])
-    s.append(table(steps, widths=[0.6 * inch, 3.0 * inch, 2.9 * inch]))
-
-    # ---------------- 2. payments
-    s.append(Paragraph("2. Open Payments reduction", H1))
-    s.append(p("Each 7-8 GB CSV was read in 1,000,000-row chunks so memory stayed near 1.5 GB. Only physicians and "
-               "non-physician practitioners were kept (nurse practitioners and physician assistants are Part D "
-               "prescribers too, so dropping them would put paid prescribers into the control group). Teaching "
-               "hospitals and rows without a valid 10-digit NPI were dropped. NPIs were read as text, because reading "
-               "them as numbers turns 1234567890 into 1234567890.0 and silently breaks the join."))
-    pr = pd.DataFrame([{"year": str(y), "raw rows": v["rows_raw"], "teaching hospital": v["dropped_non_clinician"],
-                        "no/invalid NPI": v["dropped_bad_npi"], "rows kept": v["rows_kept"],
-                        "USD kept ($M)": round(v["usd_kept"] / 1e6, 1), "NPIs": v["npis_out"]} for y, v in pay.items()])
-    s.append(table(pr))
-    s.append(p("Checks: every record has program year = file year, no negative amounts, all dates parse, and the "
-               "per-NPI totals reconcile exactly with the row-level sums. A slim row-level copy (about 200 MB per year) "
-               "keeps payment type, manufacturer, drug and date so payments can be re-aggregated later without the raw files."))
-
-    # ---------------- 3. part d + suppression
-    s.append(Paragraph("3. Part D reduction and suppressed values", H1))
-    s.append(p("Part D reports one row per prescriber. For privacy CMS hides any count from 1 to 10 ('*') and hides a "
-               "second cell ('#') so the first cannot be worked out by subtraction. A blank brand count is therefore "
-               "never zero (real zeros are reported). Because Total = Brand + Generic + Other holds exactly, each hidden "
-               "brand count can be bounded: for example, total 60 and generic 55 leave 5 for brand plus other, so brand "
-               "is between 1 and 5. Each prescriber gets a low, high and middle value; the middle is the main outcome and "
-               "results are repeated at the low and high values."))
-    rows = [{"year": str(y), "prescribers": v["rows_out"], "brand hidden (%)": round(100 * v["brnd_imputed_share"], 1),
-             "mean bound width (claims)": v["brnd_clms_bound_width_imputed"]["mean"],
-             "max bound width": v["brnd_clms_bound_width_imputed"]["max"],
-             "beneficiaries hidden (%)": round(100 * v["benes_suppressed_share"], 1),
-             "identity holds": f"{100 * v['identity_clms_holds']:.0f}%"} for y, v in pdx.items()]
-    s.append(table(pd.DataFrame(rows)))
-    s.append(p("Brand <i>cost</i> cannot be bounded usefully (cost per claim varies too much; under 1.2% of hidden rows "
-               "are recoverable), so cost is a secondary outcome only."))
-
-    # ---------------- 4. linking
-    s.append(Paragraph("4. Linking", H1))
-    s.append(p("Part D is the left table: it defines who could prescribe. A prescriber with no payment row is unpaid "
-               "(control), not missing. Treatment is any payment above $0."))
-    lk = pd.DataFrame([{"cohort": k.replace("analytic_", ""), "prescribers": v["rows"], "paid (%)": v["pct_treated"],
-                        "duplicate NPIs": v["duplicate_npi"],
-                        "payment NPIs found in Part D": f"{v['payment_npis_matched']:,} of {v['payment_npis']:,}",
-                        "payment $ found (%)": round(100 * v["payment_usd_matched_share"], 1)} for k, v in link.items()])
-    s.append(table(lk))
-    s.append(p(f"About a quarter of payment dollars go to NPIs that are not Part D prescribers (mostly anesthesiology, "
-               f"nurse anesthetists and pediatrics), which is expected. In the main cohort {main_l['pct_in_partd_2022']}% "
-               f"of prescribers also appear in Part D 2022 (the baseline) and {main_l['pct_paid_2022']}% were paid in 2022."))
-    h = main_l["treatment_x_history"]
-    hist = pd.DataFrame({"paid 2022": ["no", "yes"],
-                         "unpaid 2023": [h["false"]["false"], h["false"]["true"]],
-                         "paid 2023": [h["true"]["false"], h["true"]["true"]]})
-    s.append(table(hist, widths=[1.2 * inch, 1.3 * inch, 1.3 * inch]))
-
-    # ---------------- 5. low payments
-    s.append(Paragraph("5. Do low payments matter?", H1))
-    s.append(p("Before fixing the treatment definition we checked whether small payments (mostly meals) move "
-               "prescribing. Design: prescribers present in 2022 with no 2022 payment; compare never paid with newly "
-               "paid in 2023 by amount; outcome = change in brand share 2022 -> 2024; adjusted for specialty, state, "
-               "rural/urban and 2022 size, patient age, risk and brand share. Values are percentage points."))
-    lp = pd.DataFrame(low["estimates"]).pivot(index="group", columns="bounds", values="effect_pts")
-    lp = lp.loc[["usd_1_25", "usd_25_100", "usd_100_1k", "usd_gt_1k"], ["lo", "mid", "hi"]]
-    lp.index = ["$1-25", "$25-100", "$100-1k", ">$1k"]
-    lp.columns = ["low bound", "middle", "high bound"]
-    s.append(table(lp.round(3), index=True, widths=[1.2 * inch, 1.2 * inch, 1.2 * inch, 1.2 * inch]))
-    s.append(p("Low payments have a small effect that grows with the amount; only $1-25 is fragile at the high bound. "
-               "Decision: keep treatment = any payment > $0 and model the amount as a dose."))
-    s.append(PageBreak())
-
-    # ---------------- 6. cleaning + features
-    s.append(Paragraph("6. Cleaning and feature engineering", H1))
-    fl = pd.DataFrame(clean["flow"]).drop(columns=["specialties"], errors="ignore").fillna("")
-    s.append(table(fl))
-    s.append(p("Prescriber types that are almost never paid (pharmacists, therapists, aides and similar) were removed: "
-               "an effect cannot be estimated for a group with no treated members. Specialty is taken from 2022 "
-               f"(before payment); {clean['specialty_changed_2022_2024']:,} prescribers changed specialty between years. "
-               f"Specialties with fewer than 500 prescribers are grouped as Other ({clean['n_specialties_model']} groups)."))
-    feats = pd.DataFrame([
-        ["numeric (10)", "log claims, log beneficiaries, log cost per claim, patient age, risk score, 2022 brand share, "
-                         "share female, share dual-eligible, share under 65, opioid rate"],
-        ["missing flags (6)", "new in 2024, beneficiaries hidden, and one for each patient-mix share"],
-        ["categorical (3)", f"specialty ({clean['n_specialties_model']}), region (5), rural/urban RUCA (5)"],
-        ["treatment", "paid yes/no, $ amount (raw, log, groups), counts, manufacturers, $ by type, 2022 history"],
-        ["outcome", "2024 brand share and brand claims (low/middle/high), change since 2022, brand cost bounds"],
-    ], columns=["block", "columns"])
-    s.append(table(feats, widths=[1.3 * inch, 5.2 * inch]))
-    s.append(p("The exploratory table uses 2022 features when available and fills some missing values with 2024 data. "
-               "The revised causal analysis uses a separate cohort with 2022 adjustment variables."))
-    miss = pd.Series(clean["missing_pct"]).sort_values(ascending=False).rename("% missing").to_frame()
-    s.append(table(miss.head(8), index=True, widths=[2.2 * inch, 1.0 * inch]))
-
-    # ---------------- 7. EDA basic
-    s.append(Paragraph("7. Exploratory analysis", H1))
-    for f, cap in [
-        ("01_payment_amounts", "Payments are small for most prescribers; the median paid prescriber received about $210 in 2023."),
-        ("02_payment_types", "Dollars by type. Royalties go mostly to device inventors and are a candidate for exclusion from the dose."),
-        ("03_outcome_distribution", "Brand share is right-skewed. The spike at 50% is an artifact of tiny prescribers whose counts are almost all hidden; "
-                                    "these are flagged (y_share_uninformative) and excluded from share analyses."),
-        ("04_paid_by_specialty", "Payment rates vary from 14% to 83% across large specialties, so specialty is a key confounder."),
-        ("05_propensity_overlap", "Propensity scores overlap across most of the range."),
-        ("06_covariate_balance", "Before weighting, paid prescribers are larger and had higher 2022 brand share; weighting balances all covariates."),
-        ("07_trends_by_history", "Change in brand share since 2022 by payment history (unadjusted)."),
-        ("08_dose_response", "Adjusted change in brand share by payment amount (section 5)."),
-    ]:
-        s.append(fig(FIG_BASE / f"{f}.png", cap, width=6.0))
-
-    # ---------------- 8. drivers
-    s.append(PageBreak())
-    s.append(Paragraph("8. What drives brand prescribing", H1))
-    s.append(p(f"These charts use the {ext['drivers_n']:,} prescribers with informative outcome bounds."))
-    s.append(fig(FIG_EXT / "e01_share_by_specialty.png", "Specialty sets the level of brand prescribing; within most specialties paid prescribers are higher.", 6.0))
-    sp = pd.DataFrame(ext["specialty"]).set_index("specialty").sort_values("gap", ascending=False)
-    sp.index = [i.replace("Student in an Organized Health Care Education/Training Program", "Student / trainee") for i in sp.index]
-    sp.columns = ["unpaid %", "paid %", "gap (pts)"]
-    s.append(table(sp.round(2), index=True, widths=[2.3 * inch, 1.0 * inch, 1.0 * inch, 1.0 * inch]))
-    s.append(fig(FIG_EXT / "e02_state_paid_vs_share.png",
-                 f"States: payment rate and brand share are nearly unrelated (correlation {ext['state_corr']:.2f}), "
-                 "so location matters mainly through specialty mix and practice size.", 6.0))
-    loc = pd.DataFrame(ext["location"])[["var", "group", "n", "unpaid", "paid", "gap_pts"]]
-    loc["var"] = loc["var"].replace({"ruca_group": "rural/urban"})
-    loc.columns = ["variable", "group", "n", "unpaid %", "paid %", "gap (pts)"]
-    s.append(table(loc))
-    s.append(fig(FIG_EXT / "e03_share_by_size_and_patients.png",
-                 "Brand share rises with practice size, patient risk and patient age; the paid line sits above the unpaid line throughout.", 6.3))
-    s.append(fig(FIG_EXT / "e04_persistence.png",
-                 f"Prescribing persists: 2022 brand share predicts 2024 (correlation {ext['persistence_corr']:.2f}). "
-                 "This is why the 2022 baseline is the most important covariate.", 5.0))
-    s.append(fig(FIG_EXT / "e05_correlations.png",
-                 "Correlations among covariates, payment dose and outcome. The outcome correlates most with 2022 brand share and cost per claim.", 5.6))
-
-    # ---------------- 9. separability
-    s.append(Paragraph("9. Separability and overlap", H1))
-    s.append(p("Causal methods need paid and unpaid prescribers to be comparable: if covariates separated them "
-               "perfectly there would be no comparison group. We measured how well covariates predict payment."))
-    s.append(fig(FIG_EXT / "e06_separability.png",
-                 f"Left: each feature alone (specialty is strongest at {max(r['AUC'] for r in sep['univariate']):.2f}). "
-                 f"Right: all features together, logistic AUC {sep['auc_logistic']:.3f} vs gradient boosting {sep['auc_gbm']:.3f}; "
-                 "the small gain means the logistic model captures most of the structure.", 6.5))
-    ovl = pd.DataFrame([{"model": "logistic", **sep["overlap_logistic"]}, {"model": "gradient boosting", **sep["overlap_gbm"]}])
-    ovl.columns = ["model", "% with ps in 0.1-0.9", "% ps < 0.05", "% ps > 0.95"]
-    s.append(table(ovl))
-    osp = pd.DataFrame(sep["overlap_by_specialty"]).set_index("specialty")
-    osp.index = [i.replace("Student in an Organized Health Care Education/Training Program", "Student / trainee") for i in osp.index]
-    osp = osp[["n", "pct_paid", "pct_in_0_1_0_9"]]
-    osp.columns = ["n", "% paid", "% with ps in 0.1-0.9"]
-    s.append(table(osp, index=True, widths=[2.3 * inch, 1.0 * inch, 1.0 * inch, 1.4 * inch]))
-    s.append(p("Overlap is weakest for students/trainees (rarely paid) and for cardiology and ophthalmology (mostly "
-               "paid): estimates for these groups lean on fewer comparable prescribers and should be reported with care."))
-
-    # ---------------- 10. matching
-    s.append(Paragraph("10. Matching", H1))
-    s.append(p(f"Each paid prescriber was matched to the most similar unpaid prescriber in the same specialty (1:1 "
-               f"nearest neighbour on the logit propensity score, caliper 0.2 SD = {mat['caliper_logit']}, controls "
-               f"reusable). {mat['matched_treated']:,} of {mat['treated']:,} paid prescribers ({mat['pct_matched']}%) "
-               f"found a match, using {mat['distinct_controls']:,} distinct unpaid controls. Largest imbalance fell from "
-               f"{mat['max_abs_smd_unadjusted']} to {mat['max_abs_smd_matched']} standardized mean differences."))
-    s.append(fig(FIG_EXT / "e07_matched_balance.png", "Covariate balance before and after matching.", 6.0))
-    s.append(fig(FIG_EXT / "e08_matched_att.png", "Raw vs matched paid-minus-unpaid difference in brand share.", 6.0))
-    at = att.pivot(index="outcome", columns="bounds", values="ATT_pts")[["lo", "mid", "hi"]]
-    at.columns = ["low bound", "middle", "high bound"]
-    s.append(table(at.round(3), index=True, widths=[2.2 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch]))
-    s.append(p("Matching removes about 85% of the raw gap. The remaining 0.5-0.8 point difference is consistent with "
-               "the dose-response screen. Standard errors here ignore reuse of controls and are approximate; this is a "
-               "descriptive check, not the final estimate."))
-
-    # ---------------- 11. payment type + extra features
-    s.append(Paragraph("11. Payment type", H1))
-    pt = pd.DataFrame(ext["payment_type"]).set_index("type")
-    pt.columns = ["n", "median $", "brand share 2022 %", "brand share 2024 %", "change (pts)"]
-    s.append(table(pt.round(2), index=True, widths=[2.0 * inch, 0.8 * inch, 0.8 * inch, 1.1 * inch, 1.1 * inch, 0.9 * inch]))
-    s.append(p("Prescribers newly paid in 2023 (no 2022 payment), unadjusted. Every paid group declined less than the "
-               "never-paid group, including food-only. Group sizes for speaking/consulting are small."))
-    s.append(Paragraph("12. Do the unused Part D columns matter?", H1))
-    fb = pd.DataFrame(fchk["blocks"])[["block", "n_features", "pct_missing_avg", "AUC_gain", "outcome_R2_gain", "effect_shift_pct"]]
-    fb.columns = ["block", "features", "% hidden", "AUC gain", "R2 gain", "effect shift %"]
-    s.append(table(fb))
-    s.append(p(f"Adding race mix, plan/income mix, drug-class mix and fill patterns changes the screening effect by at "
-               f"most {fb['effect shift %'].abs().max():.1f}% (baseline {fchk['baseline']['effect_pts']:.3f} points, SE "
-               f"{fchk['baseline']['effect_se']:.3f}). They are already balanced by the current features and are not needed "
-               "for confounding; race mix remains useful for effect differences by patient population."))
-
-    # ---------------- 13. limitations + next
-    s.append(Paragraph("13. Limitations and next steps", H1))
-    s.append(bullets([
-        "Unmeasured confounding: representatives may target prescribers who were about to adopt new brand drugs. "
-        "Plan: omitted-variable sensitivity analysis (Cinelli and Hazlett).",
-        "Suppression: outcome results must be reported at low, middle and high bounds; tiny prescribers are excluded from share outcomes.",
-        "16% of prescribers are new in 2024 and lack a baseline; analyze separately or with the indicator.",
-        "Years in practice (mentioned in the proposal) is not in these files; it would need NPPES.",
-        "Next: final propensity model (tuned, calibrated, trimmed), then doubly robust ATE and CATE estimation "
-        "(DR-learner / causal forest), with the dose as a secondary treatment.",
-    ]))
+    result_names = (*required, "baseline_balance", "baseline_causal_forest", "baseline_sensitivity",
+                    "baseline_explainability", "baseline_practice_size")
+    results = {name: load(f"{name}.json") for name in result_names if (LOGS / f"{name}.json").is_file()}
+    dr = results["baseline_causal_dr"]
+    report_type = "Revised analysis and robustness checks"
+    title = "Industry Payments and Brand-Name Prescribing in Medicare Part D"
+    s = [Spacer(1, 30), Paragraph(title, TITLE),
+         Paragraph(f"{report_type} | {dt.date.today():%B %d, %Y}", SMALL),
+         Spacer(1, 18), Paragraph("Summary", H2), bullets(revised_summary(results)),
+         p("The midpoint estimate is small and positive. Uncertainty from hidden claims, unmeasured confounding "
+           "and differences in follow-up limits what the data can say about the direction of the effect.")]
+    s.extend(primary_results(dr, results["baseline_propensity"], results.get("baseline_balance")))
+    sensitivity = results.get("baseline_sensitivity")
+    forest = results.get("baseline_causal_forest")
+    if sensitivity or forest:
+        s.extend(robustness_results(sensitivity, forest))
+    if explain := results.get("baseline_explainability"):
+        s.extend(heterogeneity_results(explain))
+    if practice := results.get("baseline_practice_size"):
+        s.extend(practice_results(practice))
+    s.extend([
+        Paragraph("Interpretation and scope", H2),
+        p("The findings apply to the overlap subset of 2022 prescribers with no recorded 2022 General Payment. "
+          "Subgroup estimates are exploratory. Differences in 2024 follow-up can change the composition of the groups "
+          "whose brand-name claim shares are compared."),
+    ])
 
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / "pipeline_report.pdf"
-    doc = SimpleDocTemplate(str(out), pagesize=letter, leftMargin=0.8 * inch, rightMargin=0.8 * inch,
-                            topMargin=0.75 * inch, bottomMargin=0.8 * inch,
-                            title="Industry payments and Part D brand prescribing - data preparation and EDA")
-    archive_outputs("11_build_report", out)
-    doc.build(s, onFirstPage=footer, onLaterPages=footer)
+    with TemporaryDirectory(dir=OUT) as staging:
+        candidate = Path(staging) / out.name
+        doc = SimpleDocTemplate(str(candidate), pagesize=letter, leftMargin=0.8 * inch, rightMargin=0.8 * inch,
+                                topMargin=0.75 * inch, bottomMargin=0.8 * inch, title=title, subject=report_type)
+        doc.build(s, onFirstPage=footer, onLaterPages=footer)
+        archive_outputs("11_build_report", out)
+        candidate.replace(out)
     print(out)
 
 

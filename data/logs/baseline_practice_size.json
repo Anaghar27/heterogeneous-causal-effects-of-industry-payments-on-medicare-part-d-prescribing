@@ -1,0 +1,138 @@
+{
+  "groups": {
+    "Fewer than 50": {
+      "n": 155600,
+      "brand_share_pp": {
+        "midpoint": {
+          "unpaid": 8.26,
+          "paid": 9.0807,
+          "est": 0.8207,
+          "se": 0.0881,
+          "ci_lo": 0.648,
+          "ci_hi": 0.9934
+        },
+        "suppression_range": [
+          -3.8338,
+          5.4721
+        ],
+        "suppression_ci_95": [
+          -4.0081,
+          5.6753
+        ]
+      },
+      "followup_pp": {
+        "unpaid": 67.1859,
+        "paid": 77.6174,
+        "est": 10.4315,
+        "se": 0.2702,
+        "ci_lo": 9.9019,
+        "ci_hi": 10.9611
+      },
+      "counts": {
+        "unpaid": {
+          "eligible": 120280,
+          "observed_2024": 80469,
+          "absent_2024": 39811,
+          "wide_bounds_2024": 11794,
+          "eligible_before_trimming": 165076,
+          "effective_sample_size": 118302,
+          "observed_pct": 66.90139674093781,
+          "wide_among_observed_pct": 14.65657582423045
+        },
+        "paid": {
+          "eligible": 35320,
+          "observed_2024": 27935,
+          "absent_2024": 7385,
+          "wide_bounds_2024": 3465,
+          "eligible_before_trimming": 37065,
+          "effective_sample_size": 29462,
+          "observed_pct": 79.09116647791619,
+          "wide_among_observed_pct": 12.40379452299982
+        }
+      },
+      "balance": {
+        "max_abs_smd": 0.0134,
+        "worst": "specialty: Psychiatry",
+        "n_at_or_above_0_10": 0
+      }
+    },
+    "500 or more": {
+      "n": 154684,
+      "brand_share_pp": {
+        "midpoint": {
+          "unpaid": 12.9553,
+          "paid": 13.2161,
+          "est": 0.2607,
+          "se": 0.0336,
+          "ci_lo": 0.1948,
+          "ci_hi": 0.3267
+        },
+        "suppression_range": [
+          -0.3938,
+          0.9167
+        ],
+        "suppression_ci_95": [
+          -0.4621,
+          0.9846
+        ]
+      },
+      "followup_pp": {
+        "unpaid": 94.9643,
+        "paid": 98.3204,
+        "est": 3.3561,
+        "se": 0.0946,
+        "ci_lo": 3.1708,
+        "ci_hi": 3.5415
+      },
+      "counts": {
+        "unpaid": {
+          "eligible": 113921,
+          "observed_2024": 108132,
+          "absent_2024": 5789,
+          "wide_bounds_2024": 1478,
+          "eligible_before_trimming": 118648,
+          "effective_sample_size": 111815,
+          "observed_pct": 94.91840837071304,
+          "wide_among_observed_pct": 1.3668479266082196
+        },
+        "paid": {
+          "eligible": 40763,
+          "observed_2024": 40115,
+          "absent_2024": 648,
+          "wide_bounds_2024": 277,
+          "eligible_before_trimming": 41020,
+          "effective_sample_size": 35651,
+          "observed_pct": 98.41032308711331,
+          "wide_among_observed_pct": 0.690514770036146
+        }
+      },
+      "balance": {
+        "max_abs_smd": 0.0156,
+        "worst": "specialty: Emergency Medicine",
+        "n_at_or_above_0_10": 0
+      }
+    }
+  },
+  "practice_size_gap_pp": {
+    "midpoint": {
+      "est": 0.56,
+      "se": 0.0943,
+      "ci_lo": 0.3752,
+      "ci_hi": 0.7448
+    },
+    "suppression_range": [
+      -4.7505,
+      5.8659
+    ],
+    "suppression_ci_95": [
+      -4.9376,
+      6.0802
+    ]
+  },
+  "followup_gap_pp": {
+    "est": 7.0753,
+    "se": 0.2863,
+    "ci_lo": 6.5142,
+    "ci_hi": 7.6365
+  }
+}
