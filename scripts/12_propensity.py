@@ -1,6 +1,6 @@
-"""Stage 3a: cross-fitted, calibrated propensity scores, trimming and weights.
+"""Stage 3a: cross-fitted propensity scores on the cohort defined in 2022.
 
-Three specifications of who is compared (pre-treatment covariates only, all from 2022):
+Use --legacy to reproduce the original three specifications:
   all       every prescriber; covariates as in Report 1
   all_hist  every prescriber; + 2022 payment history (paid_2022, log 2022 dollars)
   incident  only prescribers with no 2022 payment: newly paid in 2023 vs never paid
@@ -9,20 +9,22 @@ For each, logistic regression and gradient boosting are fit with 5-fold cross-fi
 prescriber's score comes from a model that never saw them (needed later for doubly robust estimators).
 Each model is also isotonic-calibrated on a slice of its training fold.
 
-Outputs (data/processed is git-ignored; logs and figures are aggregates):
-  data/processed/propensity_2023_2024.parquet   NPI, spec membership, out-of-fold scores, weights
-  data/logs/propensity.json                     discrimination, calibration, overlap, trimming
-  reports/figures/model/p01_calibration.png, p02_overlap_by_spec.png
+Revised outputs: data/processed/baseline_model_2023_2024.parquet, data/logs/baseline_propensity.json,
+and model/baseline figures. Legacy outputs keep their original paths.
 """
+import argparse
 import importlib
 import json
 import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
@@ -30,7 +32,9 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+import causal_cohort as baseline
 from config import LOGS, PROCESSED, PROJECT
+from report_versions import archive_outputs
 
 eda = importlib.import_module("08_eda")  # covariate lists, design(), plot style
 FIG = PROJECT / "reports" / "figures" / "model"
@@ -55,9 +59,10 @@ def design(m):
     return X
 
 
-def logistic(num):
-    pre = ColumnTransformer([("num", StandardScaler(), num),
-                             ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), eda.CAT)])
+def logistic(num, cat=eda.CAT):
+    numeric = make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True), StandardScaler())
+    pre = ColumnTransformer([("num", numeric, num),
+                             ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), cat)])
     return make_pipeline(pre, LogisticRegression(max_iter=2000, C=1.0))
 
 
@@ -70,7 +75,7 @@ def boosting():
 
 def ece(y, p, bins=20):
     """expected calibration error: mean |observed rate - predicted| over equal-count bins."""
-    q = pd.qcut(p, bins, labels=False, duplicates="drop")
+    q = np.nan_to_num(pd.qcut(p, bins, labels=False, duplicates="drop"))
     g = pd.DataFrame({"y": y, "p": p, "q": q}).groupby("q").agg(y=("y", "mean"), p=("p", "mean"), n=("y", "size"))
     return float((g["n"] * (g["y"] - g["p"]).abs()).sum() / g["n"].sum())
 
@@ -127,15 +132,23 @@ def ess(w):
     return float(w.sum() ** 2 / (w ** 2).sum())
 
 
-def main():
+def main(legacy=False):
     t_start = time.time()
-    m = pd.read_parquet(PROCESSED / "model_2023_2024.parquet")
-    X = design(m)
+    if legacy:
+        m = pd.read_parquet(PROCESSED / "model_2023_2024.parquet")
+        X, specs = design(m), SPECS
+        table_path, report_path, figures = PROCESSED / "propensity_2023_2024.parquet", LOGS / "propensity.json", FIG
+        store = m[["NPI", "treated"]].copy()
+    else:
+        m = baseline.build()
+        X = baseline.features(m)
+        specs = {baseline.SPEC: {"rows": lambda m: np.ones(len(m), bool), "num": baseline.NUM, "flags": baseline.FLAGS}}
+        table_path, report_path, figures = baseline.MODEL, LOGS / "baseline_propensity.json", baseline.FIG
+        store = m
     T = m["treated"].to_numpy()
-    store = pd.DataFrame({"NPI": m["NPI"], "treated": T})
     report, curves = {}, {}
 
-    for spec, cfg in SPECS.items():
+    for spec, cfg in specs.items():
         rows = cfg["rows"](m)
         idx = np.flatnonzero(rows)
         t = T[idx]
@@ -150,7 +163,11 @@ def main():
         primary = min(metrics, key=lambda k: metrics[k]["brier"])
         p = scores[primary]
         alpha = crump_alpha(p)
+        if not legacy:
+            alpha = max(alpha, baseline.MIN_PROPENSITY)
         keep = (p >= alpha) & (p <= 1 - alpha)
+        if not legacy and np.unique(t[keep]).size != 2:
+            raise ValueError("The propensity overlap rule left no comparison between paid and unpaid prescribers.")
         w = weights(t, p)
         report[spec] = {
             "n": int(len(idx)), "pct_paid": round(100 * float(t.mean()), 2), "metrics": metrics, "primary": primary,
@@ -181,23 +198,32 @@ def main():
             store.loc[idx, f"{k}_{spec}"] = v
         curves[spec] = (t, scores, p)
 
-    store.to_parquet(PROCESSED / "propensity_2023_2024.parquet", index=False, compression="zstd")
+    if not legacy:
+        report["followup_before_trimming"] = baseline.followup_summary(m)
+        report["followup_after_trimming"] = baseline.followup_summary(m.loc[store[f"keep_{baseline.SPEC}"]])
+
+    archive_outputs("12_propensity", report_path, *figures.glob("p0[12]_*.png"))
+    with TemporaryDirectory(dir=table_path.parent) as temporary:
+        staged = Path(temporary) / table_path.name
+        store.to_parquet(staged, index=False, compression="zstd")
+        staged.replace(table_path)
     report["runtime_min"] = round((time.time() - t_start) / 60, 1)
-    (LOGS / "propensity.json").write_text(json.dumps(report, indent=2))
-    plots(curves, report)
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    plots(curves, report, figures)
     print(f"\ndone in {report['runtime_min']} min")
 
 
-def plots(curves, report):
-    FIG.mkdir(parents=True, exist_ok=True)
+def plots(curves, report, figures):
+    figures.mkdir(parents=True, exist_ok=True)
     # calibration curves, main spec
-    t, scores, _ = curves["all"]
+    main_spec = next(iter(curves))
+    t, scores, _ = curves[main_spec]
     fig, ax = plt.subplots(figsize=(6, 5))
     ax.plot([0, 1], [0, 1], color=eda.AXIS, linewidth=1)
     for name, col in (("lr", eda.UNPAID), ("gb", eda.PAID), ("gb_cal", eda.AQUA)):
-        q = pd.qcut(scores[name], 20, labels=False, duplicates="drop")
+        q = np.nan_to_num(pd.qcut(scores[name], 20, labels=False, duplicates="drop"))
         g = pd.DataFrame({"y": t, "p": scores[name], "q": q}).groupby("q").mean()
-        mt = report["all"]["metrics"][name]
+        mt = report[main_spec]["metrics"][name]
         ax.plot(g["p"], g["y"], color=col, marker="o", markersize=5, markeredgecolor=eda.SURFACE, markeredgewidth=1.2,
                 label=f"{name.replace('_cal', ' + isotonic')}  AUC {mt['auc']:.3f}, ECE {mt['ece']:.3f}")
     ax.set_xlabel("predicted probability of being paid (out-of-fold)")
@@ -205,13 +231,14 @@ def plots(curves, report):
     ax.legend(loc="upper left", fontsize=8)
     ax.set_title("Calibration of the propensity models", pad=18)
     eda.subtitle(ax, "main specification; 20 equal-size bins; grey line = perfect calibration")
-    fig.savefig(FIG / "p01_calibration.png", dpi=160, bbox_inches="tight")
+    fig.savefig(figures / "p01_calibration.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
     # overlap for each spec (primary score)
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), sharey=True)
+    fig, panels = plt.subplots(1, len(curves), figsize=(max(6, 4 * len(curves)), 3.6), sharey=True, squeeze=False)
+    axes = panels[0]
     b = np.linspace(0, 1, 51)
-    for ax, spec in zip(axes, ("all", "all_hist", "incident")):
+    for ax, spec in zip(axes, curves):
         t, _, p = curves[spec]
         for flag, col, lab in ((False, eda.UNPAID, "unpaid"), (True, eda.PAID, "paid")):
             ax.hist(p[t == flag], bins=b, histtype="step", color=col, linewidth=2, density=True, label=lab)
@@ -224,9 +251,11 @@ def plots(curves, report):
     axes[0].set_ylabel("density")
     axes[0].legend(loc="upper left", fontsize=8)
     fig.tight_layout()
-    fig.savefig(FIG / "p02_overlap_by_spec.png", dpi=160, bbox_inches="tight")
+    fig.savefig(figures / "p02_overlap_by_spec.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--legacy", action="store_true", help="Fit the original three-cohort analysis.")
+    main(legacy=parser.parse_args().legacy)

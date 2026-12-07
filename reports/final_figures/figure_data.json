@@ -1,0 +1,713 @@
+{
+ "n_cohort": 1383580,
+ "n_informative": 1296540,
+ "pct_paid": 51.0,
+ "feature_corr": {
+  "x_log_clms": 0.212,
+  "x_risk_score": 0.116,
+  "x_bene_age": 0.069,
+  "x22_share_dual": 0.009
+ },
+ "persistence_r": 0.808,
+ "spec_brand": [
+  {
+   "specialty": "Dentist",
+   "unpaid": 0.7,
+   "paid": 0.76
+  },
+  {
+   "specialty": "Orthopedic Surgery",
+   "unpaid": 1.57,
+   "paid": 1.27
+  },
+  {
+   "specialty": "Psychiatry",
+   "unpaid": 4.48,
+   "paid": 6.53
+  },
+  {
+   "specialty": "Emergency Medicine",
+   "unpaid": 5.52,
+   "paid": 5.94
+  },
+  {
+   "specialty": "General Surgery",
+   "unpaid": 6.15,
+   "paid": 6.14
+  },
+  {
+   "specialty": "Physician Assistant",
+   "unpaid": 7.53,
+   "paid": 10.74
+  },
+  {
+   "specialty": "Nurse Practitioner",
+   "unpaid": 9.72,
+   "paid": 13.21
+  },
+  {
+   "specialty": "Student in an Organized Health Care Education/Training Program",
+   "unpaid": 10.83,
+   "paid": 11.47
+  },
+  {
+   "specialty": "Obstetrics & Gynecology",
+   "unpaid": 10.92,
+   "paid": 13.37
+  },
+  {
+   "specialty": "Family Practice",
+   "unpaid": 11.34,
+   "paid": 12.6
+  },
+  {
+   "specialty": "Hospitalist",
+   "unpaid": 12.28,
+   "paid": 13.55
+  },
+  {
+   "specialty": "Internal Medicine",
+   "unpaid": 13.12,
+   "paid": 16.01
+  },
+  {
+   "specialty": "Cardiology",
+   "unpaid": 16.56,
+   "paid": 17.94
+  },
+  {
+   "specialty": "Ophthalmology",
+   "unpaid": 28.99,
+   "paid": 37.14
+  },
+  {
+   "specialty": "Optometry",
+   "unpaid": 35.91,
+   "paid": 42.26
+  }
+ ],
+ "corr_target": {
+  "x22_opioid_rate": -0.268,
+  "x22_share_under65": -0.082,
+  "x22_share_dual": 0.009,
+  "x22_share_female": 0.013,
+  "x_bene_age": 0.069,
+  "x_risk_score": 0.116,
+  "x_log_benes": 0.157,
+  "x_log_clms": 0.212,
+  "x_log1p_drug_cost_per_clm": 0.593,
+  "x_brand_share_22": 0.808
+ },
+ "outcome_r2": 0.71,
+ "outcome_importance": {
+  "Region": 0.002,
+  "Opioid prescribing": 0.005,
+  "Patients' health risk": 0.006,
+  "Number of patients": 0.006,
+  "Patients' age": 0.009,
+  "Practice size": 0.02,
+  "New doctor in 2024": 0.024,
+  "Specialty": 0.099,
+  "Cost per prescription": 0.2,
+  "Brand-name use in 2022": 0.689
+ },
+ "pay_median": 210,
+ "food_only": 77.1,
+ "pay_types": {
+  "Education": 48.7,
+  "Other": 74.4,
+  "Travel": 150.3,
+  "Food": 336.4,
+  "Consulting": 356.7,
+  "Royalty": 392.5,
+  "Speaking": 535.2
+ },
+ "overlap_mid": 86.9,
+ "ece": 0.00208,
+ "auc": 0.6923,
+ "ihdp": [
+  {
+   "estimator": "naive",
+   "ate_error": 0.283,
+   "ate_error_se": 0.164,
+   "pehe_in": 4.69,
+   "pehe_out": 3.902,
+   "pehe_out_se": 2.122
+  },
+  {
+   "estimator": "IPW",
+   "ate_error": 0.153,
+   "ate_error_se": 0.06,
+   "pehe_in": 4.681,
+   "pehe_out": 3.924,
+   "pehe_out_se": 2.142
+  },
+  {
+   "estimator": "DR-learner",
+   "ate_error": 0.257,
+   "ate_error_se": 0.112,
+   "pehe_in": 2.244,
+   "pehe_out": 1.911,
+   "pehe_out_se": 0.974
+  },
+  {
+   "estimator": "causal forest",
+   "ate_error": 0.535,
+   "ate_error_se": 0.275,
+   "pehe_in": 3.024,
+   "pehe_out": 2.619,
+   "pehe_out_se": 1.414
+  }
+ ],
+ "effects": [
+  {
+   "label": "Simple comparison (not fair)",
+   "est": 1.226,
+   "lo": null,
+   "hi": null
+  },
+  {
+   "label": "Main answer (fair comparison)",
+   "est": 0.346,
+   "lo": 0.3,
+   "hi": 0.393
+  },
+  {
+   "label": "Main answer, lowest guess for hidden counts",
+   "est": 0.425,
+   "lo": 0.377,
+   "hi": 0.472
+  },
+  {
+   "label": "Main answer, highest guess for hidden counts",
+   "est": 0.269,
+   "lo": 0.223,
+   "hi": 0.315
+  },
+  {
+   "label": "Effect on the doctors who were paid",
+   "est": 0.287,
+   "lo": 0.243,
+   "hi": 0.332
+  },
+  {
+   "label": "Second method (causal forest)",
+   "est": 0.336,
+   "lo": null,
+   "hi": null
+  },
+  {
+   "label": "Doctors with 2022 data",
+   "est": 0.495,
+   "lo": 0.443,
+   "hi": 0.547
+  },
+  {
+   "label": "Doctors new in 2024 (no earlier data)",
+   "est": -0.263,
+   "lo": -0.364,
+   "hi": -0.161
+  }
+ ],
+ "share_removed": 71.8,
+ "propensity": {
+  "all": {
+   "n": 1383580,
+   "pct_paid": 50.96,
+   "pct_ps_0.1_0.9": 90.61,
+   "max_w_ate": 65.92,
+   "ess_ate_pct": 60.6,
+   "auc": 0.7864,
+   "max_smd_raw": 0.4556,
+   "max_smd_ipw": 0.0041
+  },
+  "all_hist": {
+   "n": 1383580,
+   "pct_paid": 50.96,
+   "pct_ps_0.1_0.9": 72.2,
+   "max_w_ate": 767.5,
+   "ess_ate_pct": 16.7,
+   "auc": 0.8708,
+   "max_smd_raw": 1.531,
+   "max_smd_ipw": 0.0067
+  },
+  "incident": {
+   "n": 737618,
+   "pct_paid": 23.62,
+   "pct_ps_0.1_0.9": 86.95,
+   "max_w_ate": 21.84,
+   "ess_ate_pct": 86.3,
+   "auc": 0.6923,
+   "max_smd_raw": 0.3567,
+   "max_smd_ipw": 0.0056
+  }
+ },
+ "dr": {
+  "n": 677749,
+  "n_trimmed_sample": 610137,
+  "naive_mid": 1.2261,
+  "ate_mid": {
+   "est": 0.3463,
+   "se": 0.0236,
+   "ci_lo": 0.3001,
+   "ci_hi": 0.3926
+  },
+  "ate_lo": {
+   "est": 0.4248,
+   "se": 0.0242,
+   "ci_lo": 0.3774,
+   "ci_hi": 0.4722
+  },
+  "ate_hi": {
+   "est": 0.2687,
+   "se": 0.0234,
+   "ci_lo": 0.2228,
+   "ci_hi": 0.3146
+  },
+  "att_mid": {
+   "est": 0.2873,
+   "se": 0.0228,
+   "ci_lo": 0.2426,
+   "ci_hi": 0.332
+  }
+ },
+ "dr_all": {
+  "ate_mid": {
+   "est": 0.5879,
+   "se": 0.0159,
+   "ci_lo": 0.5568,
+   "ci_hi": 0.619
+  },
+  "att_mid": {
+   "est": 0.7213,
+   "se": 0.0191,
+   "ci_lo": 0.684,
+   "ci_hi": 0.7586
+  },
+  "naive_mid": 3.883
+ },
+ "forest_ate": 0.3356,
+ "with_baseline": [
+  0.495,
+  0.443,
+  0.547
+ ],
+ "new_2024": [
+  -0.263,
+  -0.364,
+  -0.161
+ ],
+ "q5q1": {
+  "est": 1.331,
+  "se": 0.0995,
+  "z": 13.37
+ },
+ "specialty_effects": [
+  {
+   "group": "Obstetrics & Gynecology",
+   "effect_pts": -0.091,
+   "n": 10491,
+   "se": 0.212,
+   "ci_lo": -0.506,
+   "ci_hi": 0.324
+  },
+  {
+   "group": "Emergency Medicine",
+   "effect_pts": -0.026,
+   "n": 40967,
+   "se": 0.079,
+   "ci_lo": -0.181,
+   "ci_hi": 0.13
+  },
+  {
+   "group": "Physical Medicine and Rehabilitation",
+   "effect_pts": 0.015,
+   "n": 4543,
+   "se": 0.26,
+   "ci_lo": -0.495,
+   "ci_hi": 0.524
+  },
+  {
+   "group": "Dentist",
+   "effect_pts": 0.036,
+   "n": 67638,
+   "se": 0.016,
+   "ci_lo": 0.003,
+   "ci_hi": 0.068
+  },
+  {
+   "group": "General Surgery",
+   "effect_pts": 0.048,
+   "n": 7270,
+   "se": 0.217,
+   "ci_lo": -0.378,
+   "ci_hi": 0.473
+  },
+  {
+   "group": "General Practice",
+   "effect_pts": 0.08,
+   "n": 5044,
+   "se": 0.306,
+   "ci_lo": -0.52,
+   "ci_hi": 0.68
+  },
+  {
+   "group": "Student in an Organized Health Care Education/Training Program",
+   "effect_pts": 0.093,
+   "n": 78175,
+   "se": 0.11,
+   "ci_lo": -0.123,
+   "ci_hi": 0.31
+  },
+  {
+   "group": "Physician Assistant",
+   "effect_pts": 0.307,
+   "n": 71519,
+   "se": 0.062,
+   "ci_lo": 0.186,
+   "ci_hi": 0.428
+  },
+  {
+   "group": "Family Practice",
+   "effect_pts": 0.316,
+   "n": 61991,
+   "se": 0.07,
+   "ci_lo": 0.179,
+   "ci_hi": 0.453
+  },
+  {
+   "group": "Nurse Practitioner",
+   "effect_pts": 0.462,
+   "n": 139663,
+   "se": 0.047,
+   "ci_lo": 0.37,
+   "ci_hi": 0.554
+  },
+  {
+   "group": "Psychiatry & Neurology",
+   "effect_pts": 0.643,
+   "n": 10521,
+   "se": 0.233,
+   "ci_lo": 0.186,
+   "ci_hi": 1.099
+  },
+  {
+   "group": "Hospitalist",
+   "effect_pts": 0.661,
+   "n": 11519,
+   "se": 0.228,
+   "ci_lo": 0.213,
+   "ci_hi": 1.108
+  },
+  {
+   "group": "Psychiatry",
+   "effect_pts": 0.682,
+   "n": 13940,
+   "se": 0.152,
+   "ci_lo": 0.384,
+   "ci_hi": 0.98
+  },
+  {
+   "group": "Optometry",
+   "effect_pts": 0.685,
+   "n": 7958,
+   "se": 0.354,
+   "ci_lo": -0.008,
+   "ci_hi": 1.378
+  },
+  {
+   "group": "Internal Medicine",
+   "effect_pts": 0.726,
+   "n": 66708,
+   "se": 0.094,
+   "ci_lo": 0.542,
+   "ci_hi": 0.909
+  }
+ ],
+ "blp": [
+  {
+   "modifier": "specialty: Dentist",
+   "coef_pts": -0.495,
+   "se": 0.071,
+   "p": 0.0,
+   "ci_lo": -0.634,
+   "ci_hi": -0.356,
+   "name": "Dentist"
+  },
+  {
+   "modifier": "specialty: Emergency Medicine",
+   "coef_pts": -0.446,
+   "se": 0.086,
+   "p": 0.0,
+   "ci_lo": -0.615,
+   "ci_hi": -0.278,
+   "name": "Emergency Medicine"
+  },
+  {
+   "modifier": "specialty: Student / trainee",
+   "coef_pts": -0.383,
+   "se": 0.166,
+   "p": 0.021,
+   "ci_lo": -0.708,
+   "ci_hi": -0.058,
+   "name": "Student / trainee"
+  },
+  {
+   "modifier": "region: Northeast",
+   "coef_pts": -0.166,
+   "se": 0.072,
+   "p": 0.021,
+   "ci_lo": -0.308,
+   "ci_hi": -0.025,
+   "name": "Northeast (region)"
+  },
+  {
+   "modifier": "log total claims",
+   "coef_pts": -0.166,
+   "se": 0.067,
+   "p": 0.014,
+   "ci_lo": -0.298,
+   "ci_hi": -0.034,
+   "name": "Practice size"
+  },
+  {
+   "modifier": "brand share 2022",
+   "coef_pts": -0.138,
+   "se": 0.06,
+   "p": 0.021,
+   "ci_lo": -0.255,
+   "ci_hi": -0.021,
+   "name": "Brand-name use in 2022"
+  },
+  {
+   "modifier": "log beneficiaries",
+   "coef_pts": -0.136,
+   "se": 0.068,
+   "p": 0.044,
+   "ci_lo": -0.269,
+   "ci_hi": -0.003,
+   "name": "Number of patients"
+  },
+  {
+   "modifier": "region: South",
+   "coef_pts": -0.119,
+   "se": 0.063,
+   "p": 0.06,
+   "ci_lo": -0.242,
+   "ci_hi": 0.005,
+   "name": "South (region)"
+  },
+  {
+   "modifier": "region: West",
+   "coef_pts": -0.11,
+   "se": 0.072,
+   "p": 0.123,
+   "ci_lo": -0.25,
+   "ci_hi": 0.03,
+   "name": "West (region)"
+  },
+  {
+   "modifier": "specialty: Physician Assistant",
+   "coef_pts": -0.063,
+   "se": 0.074,
+   "p": 0.397,
+   "ci_lo": -0.208,
+   "ci_hi": 0.083,
+   "name": "Physician Assistant"
+  },
+  {
+   "modifier": "opioid prescribing rate",
+   "coef_pts": -0.029,
+   "se": 0.017,
+   "p": 0.079,
+   "ci_lo": -0.062,
+   "ci_hi": 0.003,
+   "name": "Opioid prescribing"
+  },
+  {
+   "modifier": "share dual-eligible",
+   "coef_pts": 0.014,
+   "se": 0.026,
+   "p": 0.583,
+   "ci_lo": -0.036,
+   "ci_hi": 0.064,
+   "name": "Share of low-income patients"
+  },
+  {
+   "modifier": "share under 65",
+   "coef_pts": 0.02,
+   "se": 0.03,
+   "p": 0.497,
+   "ci_lo": -0.038,
+   "ci_hi": 0.078,
+   "name": "Share of patients under 65"
+  },
+  {
+   "modifier": "share female patients",
+   "coef_pts": 0.02,
+   "se": 0.021,
+   "p": 0.336,
+   "ci_lo": -0.021,
+   "ci_hi": 0.062,
+   "name": "Share of female patients"
+  },
+  {
+   "modifier": "patient mean age",
+   "coef_pts": 0.03,
+   "se": 0.044,
+   "p": 0.499,
+   "ci_lo": -0.056,
+   "ci_hi": 0.115,
+   "name": "Patients' age"
+  },
+  {
+   "modifier": "patient risk score",
+   "coef_pts": 0.048,
+   "se": 0.035,
+   "p": 0.168,
+   "ci_lo": -0.02,
+   "ci_hi": 0.116,
+   "name": "Patients' health risk"
+  },
+  {
+   "modifier": "log cost per claim",
+   "coef_pts": 0.099,
+   "se": 0.055,
+   "p": 0.07,
+   "ci_lo": -0.008,
+   "ci_hi": 0.207,
+   "name": "Cost per prescription"
+  },
+  {
+   "modifier": "rural/small town",
+   "coef_pts": 0.113,
+   "se": 0.099,
+   "p": 0.254,
+   "ci_lo": -0.081,
+   "ci_hi": 0.307,
+   "name": "Rural or small town"
+  },
+  {
+   "modifier": "specialty: Family Practice",
+   "coef_pts": 0.148,
+   "se": 0.082,
+   "p": 0.069,
+   "ci_lo": -0.012,
+   "ci_hi": 0.308,
+   "name": "Family Practice"
+  },
+  {
+   "modifier": "specialty: Psychiatry",
+   "coef_pts": 0.201,
+   "se": 0.175,
+   "p": 0.251,
+   "ci_lo": -0.142,
+   "ci_hi": 0.544,
+   "name": "Psychiatry"
+  },
+  {
+   "modifier": "specialty: Internal Medicine",
+   "coef_pts": 0.442,
+   "se": 0.103,
+   "p": 0.0,
+   "ci_lo": 0.241,
+   "ci_hi": 0.644,
+   "name": "Internal Medicine"
+  }
+ ],
+ "volume": [
+  {
+   "group": "high",
+   "effect_pts": 0.1604,
+   "n": 225718,
+   "se": 0.0287,
+   "ci_lo": 0.1041,
+   "ci_hi": 0.2166
+  },
+  {
+   "group": "low",
+   "effect_pts": 0.4417,
+   "n": 226013,
+   "se": 0.0548,
+   "ci_lo": 0.3342,
+   "ci_hi": 0.5492
+  },
+  {
+   "group": "mid",
+   "effect_pts": 0.3627,
+   "n": 226018,
+   "se": 0.0417,
+   "ci_lo": 0.281,
+   "ci_hi": 0.4445
+  }
+ ],
+ "baseline": [
+  {
+   "group": "high",
+   "effect_pts": 0.4133,
+   "n": 172352,
+   "se": 0.0629,
+   "ci_lo": 0.2899,
+   "ci_hi": 0.5366
+  },
+  {
+   "group": "low",
+   "effect_pts": 0.4245,
+   "n": 172357,
+   "se": 0.0334,
+   "ci_lo": 0.3589,
+   "ci_hi": 0.49
+  },
+  {
+   "group": "mid",
+   "effect_pts": 0.6599,
+   "n": 172345,
+   "se": 0.0454,
+   "ci_lo": 0.5709,
+   "ci_hi": 0.749
+  },
+  {
+   "group": "new in 2024",
+   "effect_pts": -0.2495,
+   "n": 160695,
+   "se": 0.0529,
+   "ci_lo": -0.3532,
+   "ci_hi": -0.1459
+  }
+ ],
+ "dose": [
+  {
+   "group": "usd_1_25",
+   "bounds": "mid",
+   "effect_pts": 0.171,
+   "ci_lo": 0.089,
+   "ci_hi": 0.253,
+   "p": 0.0
+  },
+  {
+   "group": "usd_25_100",
+   "bounds": "mid",
+   "effect_pts": 0.367,
+   "ci_lo": 0.289,
+   "ci_hi": 0.446,
+   "p": 0.0
+  },
+  {
+   "group": "usd_100_1k",
+   "bounds": "mid",
+   "effect_pts": 0.794,
+   "ci_lo": 0.708,
+   "ci_hi": 0.88,
+   "p": 0.0
+  },
+  {
+   "group": "usd_gt_1k",
+   "bounds": "mid",
+   "effect_pts": 1.004,
+   "ci_lo": 0.73,
+   "ci_hi": 1.277,
+   "p": 0.0
+  }
+ ],
+ "runtime_s": 58
+}

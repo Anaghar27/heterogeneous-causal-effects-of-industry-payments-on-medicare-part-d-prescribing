@@ -6,6 +6,7 @@ RAW = Path.home() / "Downloads"  # raw CMS files: read-only, never written to
 INTERIM = PROJECT / "data" / "interim"  # slim row-level payments (re-aggregation without the 8 GB raw)
 PROCESSED = PROJECT / "data" / "processed"  # analysis-ready, one row per NPI
 LOGS = PROJECT / "data" / "logs"
+SAVE_REPORT_VERSIONS = True  # Keep a local copy of reports and figures before replacing them.
 
 PAYMENT_YEARS = (2022, 2023)
 PARTD_YEARS = (2022, 2023, 2024)

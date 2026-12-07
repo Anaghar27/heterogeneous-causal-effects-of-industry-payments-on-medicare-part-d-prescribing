@@ -12,17 +12,19 @@ python scripts/04_link.py
 python scripts/05_manifest.py
 ```
 
-Built with Python 3.10.10, pandas 2.3.3, pyarrow 23.0.1, numpy 2.2.6.
+Built with Python 3.10.22, pandas 2.3.3, pyarrow 23.0.1, numpy 2.2.6.
 
 ## Raw inputs
 
-| File | Size | SHA-256 | Source |
-|---|---|---|---|
-| `OP_DTL_GNRL_PGYR2022_P06302026_06032026.csv` | 7,439.2 MB | `6a3922a922af978db4d1d98c4d74db5bc3f34bc56b359854811e9ad7edc0d5ef` | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2022) |
-| `OP_DTL_GNRL_PGYR2023_P06302026_06032026.csv` | 8,231.9 MB | `b42cca116c8c1873f987bcd7a80931125409716a63a398ebfbf99c9de2537f79` | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2023) |
-| `Medicare_Part_D_Prescribers_by_Provider_2022.zip` | 240.0 MB | `b2bf4e7369cad384fcb32f52a2ad3a8ff6cd1b29f5c7a75640138b7ddd4fb011` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2022) |
-| `Medicare_Part_D_Prescribers_by_Provider_2023.zip` | 247.3 MB | `0396d20d656870f9b47a73eb6b58d9cdd6772c211d2fd400e424aed086f8ee57` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2023) |
-| `Medicare_Part_D_Prescribers_by_Provider_2024.zip` | 256.5 MB | `09ff4c9bc4adea357c3d5fce842ecabce1d33db523cbd7eb1da45f8c994cdc52` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2024) |
+The SHA-256 column shows the most recently verified checksum for each file. The original checksum is also shown when a change has been recorded.
+
+| File | Size | SHA-256 | Original SHA-256 | Source |
+|---|---|---|---|---|
+| `OP_DTL_GNRL_PGYR2022_P06302026_06032026.csv` | 7,439.2 MB | `6a3922a922af978db4d1d98c4d74db5bc3f34bc56b359854811e9ad7edc0d5ef` | — | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2022) |
+| `OP_DTL_GNRL_PGYR2023_P06302026_06032026.csv` | 8,231.9 MB | `b42cca116c8c1873f987bcd7a80931125409716a63a398ebfbf99c9de2537f79` | — | https://openpaymentsdata.cms.gov (Datasets > General Payment Data, program year 2023) |
+| `Medicare_Part_D_Prescribers_by_Provider_2022.zip` | 240.0 MB | `99dfb099756030b86ab753a7ebd89919413995358a229957955ff56459e70b37` | `b2bf4e7369cad384fcb32f52a2ad3a8ff6cd1b29f5c7a75640138b7ddd4fb011` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2022) |
+| `Medicare_Part_D_Prescribers_by_Provider_2023.zip` | 247.3 MB | `4875a9cf4edb6765ad2172ab032e24c17bf4b562bba0acb6f2d57709a943249b` | `0396d20d656870f9b47a73eb6b58d9cdd6772c211d2fd400e424aed086f8ee57` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2023) |
+| `Medicare_Part_D_Prescribers_by_Provider_2024.zip` | 256.5 MB | `e477aeb31e8fcb33888a5fb9767db9b92f1053a3faa5209367f4dc124d4865f5` | `09ff4c9bc4adea357c3d5fce842ecabce1d33db523cbd7eb1da45f8c994cdc52` | https://data.cms.gov (Medicare Part D Prescribers - by Provider, data year 2024) |
 
 ## Step 2: Open Payments General Payments -> one row per NPI
 

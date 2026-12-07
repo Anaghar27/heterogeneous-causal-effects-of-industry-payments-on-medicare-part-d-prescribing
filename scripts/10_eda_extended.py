@@ -15,6 +15,7 @@ from sklearn.metrics import roc_auc_score, roc_curve
 from sklearn.neighbors import NearestNeighbors
 
 from config import PROCESSED, PROJECT
+from report_versions import archive_outputs
 
 eda = importlib.import_module("08_eda")  # shared style, palette, helpers
 OUT = PROJECT / "reports" / "report"
@@ -329,6 +330,7 @@ def main():
     rng = np.random.default_rng(0)
     fit = np.zeros(len(m), bool)
     fit[rng.choice(len(m), 400_000, replace=False)] = True
+    archive_outputs("10_eda_extended", OUT / "extended_stats.json", *FIG.glob("e0[1-8]_*.png"))
     drivers(m)
     ps = np.clip(separability(m, X, t, fit), 0.01, 0.99)
     matching(m, X, t, ps)

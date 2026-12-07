@@ -30,9 +30,21 @@ desktop.ini
 
 # Private report (not shared): PDF and its working figures
 reports/report/
+reports/versions/
 *.pdf
 
 # Detached-run scratch (logs and done markers)
 data/logs/run_*.out
 data/logs/run_*.err
 *.done
+
+# Local report documents and their generated charts (rebuilt from the pipeline; not committed)
+*.docx
+*.pptx
+# keep the key charts; ignore run logs and the four charts that repeat others
+reports/final_figures/run*.out
+reports/final_figures/run*.err
+reports/final_figures/F04_*.png
+reports/final_figures/F05_*.png
+reports/final_figures/F06_*.png
+reports/final_figures/F15_*.png
