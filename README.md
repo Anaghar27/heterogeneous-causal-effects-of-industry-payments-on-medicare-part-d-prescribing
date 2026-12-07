@@ -28,7 +28,7 @@ We link two public CMS datasets by each doctor's ID number (NPI): Open Payments 
 
 ## Results at a glance
 
-The **[results/](results/)** folder walks through every result, one chart at a time, in plain language.
+The [plain-language report](reports/README.md) walks through the results one chart at a time.
 
 **Two terms used below:**
 - **Brand-name share:** the percentage of a doctor's prescriptions that are brand-name drugs rather than generics.
@@ -45,11 +45,11 @@ The **[results/](results/)** folder walks through every result, one chart at a t
 - **About a third of the simple gap is due to *who* gets paid,** not to the payment. The rest is the payment's effect: about a 5% relative rise on a typical 10% brand-name share.
 - **The effect is larger** for optometrists (+1.2), ophthalmologists (+1.0), internal medicine (+1.0) and nurse practitioners (+0.9). It is **about zero** for dentists and emergency doctors.
 - **Doctors who write few prescriptions respond more.** The effect is +0.8 points for doctors with fewer than 50 prescriptions a year, compared with +0.3 for those with 500 or more.
-- **Most payments are small.** The typical paid doctor received $210 in the year, and 3 in 4 received only food and drinks.
+- **Most payments are small.** Among paid prescribers in the study cohort, the median was $61 for the year and 86% received only food and drinks.
 - **We tested the method on two datasets where the true answer is already known** (IHDP and Twins). It came about twice as close to the truth as a simple comparison.
 - **The result holds up reasonably well against things we could not measure.** A hidden factor as strong as a doctor's past prescribing habits would not erase it. One as strong as specialty could.
 
-![Main result](results/images/09_main_result.png)
+![Main result](reports/figures/09_main_result.png)
 
 **How good are the models?** All scores come from prescribers the model did not see during training.
 
@@ -94,27 +94,29 @@ Accuracy, F1, precision and recall are not used. They score yes/no predictions a
 ```
 .
 ├── README.md                 this file
-├── results/                  plain-language results with charts (start here)
 ├── requirements.txt          pinned package versions
-├── scripts/                  01-21, run in order (see below); config.py holds paths and years
+├── scripts/                  numbered scripts in run order
+│   └── shared/               pipeline configuration and reusable code
 ├── data/
 │   ├── README.md             raw-file checksums and row counts (generated)
 │   ├── logs/                 summary numbers from every step, as JSON (committed)
 │   ├── external/             IHDP and Twins test datasets (git-ignored, downloaded)
 │   ├── interim/, processed/  row-level working files (git-ignored, regenerated)
 └── reports/
-    ├── figures/              all charts produced by the scripts (revised ones in model/baseline/)
-    └── *.md                  detailed tables for sensitivity, explainability and practice size
+    ├── README.md             plain-language results (start here)
+    ├── figures/              summary charts and model diagnostics
+    ├── baseline_*.md         detailed sensitivity, explainability and practice-size tables
+    └── pipeline_report.pdf   generated PDF summary (git-ignored)
 ```
 
 ## Data
 
-All inputs are public. Download them into `~/Downloads` under the names below. The scripts read them from there and never change them; file names are set in [scripts/config.py](scripts/config.py).
+All inputs are public. Place the CMS downloads in `~/Downloads` and the benchmark data in `data/external/` as shown below. The CMS filenames are set in [scripts/shared/config.py](scripts/shared/config.py).
 
 | Dataset | One row per | Years | File name | Source |
 |---|---|---|---|---|
 | Open Payments, General Payments | payment | 2022, 2023 | `OP_DTL_GNRL_PGYR{year}_P06302026_06032026.csv` (7–8 GB each) | https://openpaymentsdata.cms.gov |
-| Medicare Part D Prescribers by Provider | doctor | 2022, 2023, 2024 | `Medicare_Part_D_Prescribers_by_Provider_{year}.zip` (about 250 MB each) | https://data.cms.gov |
+| Medicare Part D Prescribers by Provider | doctor | 2022, 2024 | `Medicare_Part_D_Prescribers_by_Provider_{year}.zip` (about 250 MB each) | https://data.cms.gov |
 | IHDP test data | child | – | `ihdp_npci_1.csv` … `ihdp_npci_10.csv` → `data/external/ihdp/` | [CEVAE repository](https://github.com/AMLab-Amsterdam/CEVAE/tree/master/datasets/IHDP/csv) |
 | Twins test data | twin pair | 1989–1991 | `twin_pairs_{X,T,Y}_3years_samesex.csv` → `data/external/twins/` | [CEVAE repository](https://github.com/AMLab-Amsterdam/CEVAE/tree/master/datasets/TWINS) |
 
@@ -125,28 +127,22 @@ Use Part D **by Provider**, not *by Provider and Drug*. Use only the **General**
 ```
 pip install -r requirements.txt
 
-python scripts/02_reduce_payments.py 2022     # ~11 min
-python scripts/02_reduce_payments.py 2023     # ~12 min
-python scripts/03_reduce_partd.py all
-python scripts/04_link.py
-python scripts/05_manifest.py                 # record checksums before deleting any raw file
-python scripts/06_low_payment_check.py
-python scripts/07_clean_features.py
-python scripts/08_eda.py
-python scripts/09_feature_check.py
-python scripts/10_eda_extended.py
-python scripts/12_propensity.py               # build the cohort; predict who gets paid
-python scripts/13_balance.py                  # check that paid and unpaid groups match
-python scripts/14_ihdp_benchmark.py           # test on IHDP (needs data/external/ihdp/)
-python scripts/20_twins_benchmark.py          # test on Twins (needs data/external/twins/), ~40 min
-python scripts/15_causal.py dr                # main effect, by specialty and size
-python scripts/15_causal.py forest            # second method, as a check
-python scripts/16_sensitivity.py              # how strong a hidden factor would need to be
-python scripts/17_explain_effects.py          # what drives differences between doctors
-python scripts/18_practice_size.py            # small vs large practices
-python scripts/19_final_figures.py            # charts for the first version of the analysis
-python scripts/21_results_charts.py           # simple charts in results/images/ (used by results/, the report and the deck)
-python scripts/11_build_report.py             # local PDF summary
+# python scripts/00_inspect_schemas.py        # optional CMS input check
+python scripts/01_reduce_payments.py 2022     # ~11 min
+python scripts/01_reduce_payments.py 2023     # ~12 min
+python scripts/02_reduce_partd.py all
+python scripts/03_propensity.py               # build the cohort and predict who gets paid
+python scripts/04_manifest.py                 # record checksums while raw files are still available
+python scripts/05_balance.py                  # check that paid and unpaid groups match
+python scripts/06_ihdp_benchmark.py           # test on IHDP (needs data/external/ihdp/)
+python scripts/07_twins_benchmark.py          # test on Twins (needs data/external/twins/), ~40 min
+python scripts/08_causal.py dr                # main effect, by specialty and size
+python scripts/08_causal.py forest            # second method, as a check
+python scripts/09_sensitivity.py              # how strong a hidden factor would need to be
+python scripts/10_explain_effects.py          # what drives differences between doctors
+python scripts/11_practice_size.py            # small vs large practices
+python scripts/12_results_charts.py           # plain-language charts in reports/figures/
+python scripts/13_build_report.py             # reports/pipeline_report.pdf
 ```
 
 - Runs on a 16 GB laptop: the large payment files are read in pieces.
@@ -157,19 +153,18 @@ python scripts/11_build_report.py             # local PDF summary
 
 | Script | What it does |
 |---|---|
-| `01`–`05` | Read the raw files, shrink them to one row per doctor, link payments to prescribing, record checksums |
-| `06` | Check whether even small payments (meals) go with more brand-name prescribing. They do, so any payment counts |
-| `07`–`10` | Clean the data, build doctor traits, explore the data |
-| `11` | Build a local PDF summary |
-| `12` | Build the 2022 cohort and predict each doctor's chance of being paid |
-| `13` | Weight the groups and check they match on all traits |
-| `14`, `20` | Test the methods on IHDP and Twins, where the true effect is known |
-| `15` | Estimate the main effect and the effect by specialty and practice size |
-| `16` | Measure how strong a hidden factor would need to be to erase the result |
-| `17` | Find which traits drive differences between doctors, and check this on unseen doctors |
-| `18` | Compare small and large practices directly |
-| `19` | Draw charts for the first version of the analysis |
-| `21` | Draw the simple charts in `results/images/` |
+| `00` | Inspect the downloaded CMS file schemas on demand |
+| `01`, `02` | Reduce the downloaded payment and Part D files to one row per prescriber and year |
+| `03` | Link the 2022 cohort to payments and 2024 outcomes, then predict each prescriber's chance of being paid |
+| `04` | Record file checksums and study cohort counts |
+| `05` | Weight the groups and check they match on all traits |
+| `06`, `07` | Test the methods on IHDP and Twins, where the true effect is known |
+| `08` | Estimate the main effect and the effect by specialty and practice size |
+| `09` | Measure how strong a hidden factor would need to be to erase the result |
+| `10` | Find which traits drive differences between doctors, and check this on unseen doctors |
+| `11` | Compare small and large practices directly |
+| `12` | Draw descriptive charts for the study cohort and charts from saved model and benchmark summaries |
+| `13` | Build the PDF summary |
 
 Summary numbers from each step are saved in `data/logs/`. The detailed tables are in [reports/baseline_sensitivity.md](reports/baseline_sensitivity.md), [reports/baseline_explainability.md](reports/baseline_explainability.md) and [reports/baseline_practice_size.md](reports/baseline_practice_size.md).
 
@@ -179,7 +174,7 @@ Summary numbers from each step are saved in `data/logs/`. The detailed tables ar
 - **Linking.** Doctor IDs are read as text. Read as numbers, they turn into decimals and no records match.
 - **Who is included.** Individual prescribers with no 2022 payment. Prescribers with no comparable match, such as pharmacists, who are almost never paid, are removed at the overlap step, because there is no one to compare them with.
 - **Doctors missing in 2024.** Some doctors stop appearing in Part D by 2024. We report this separately: 91% of paid and 85% of unpaid doctors were still prescribing.
-- **Earlier version.** A first version of the analysis used a slightly different cohort and found +0.35 points. The revised design above gives +0.49. Run steps 12, 13 and 15 with `--legacy` to reproduce the earlier version.
+- **Analysis dataset.** Step 03 writes `data/processed/baseline_model_2023_2024.parquet` from the downloaded CMS inputs. All Medicare analyses use this cohort.
 
 ## Limitations
 

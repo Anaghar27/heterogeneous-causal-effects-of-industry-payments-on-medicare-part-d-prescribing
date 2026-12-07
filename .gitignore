@@ -49,7 +49,7 @@ reports/final_figures/F05_*.png
 reports/final_figures/F06_*.png
 reports/final_figures/F15_*.png
 
-# Superseded first-version outputs (the revised results live in baseline_* and results/)
+# Superseded first-version outputs
 data/logs/balance.json
 data/logs/causal_dr.json
 data/logs/causal_forest.json
