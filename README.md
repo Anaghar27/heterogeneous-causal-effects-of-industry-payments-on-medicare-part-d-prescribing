@@ -51,6 +51,19 @@ The **[results/](results/)** folder walks through every result, one chart at a t
 
 ![Main result](results/images/09_main_result.png)
 
+**How good are the models?** All scores come from prescribers the model did not see during training.
+
+| Check | Result | What it means |
+|---|---|---|
+| Payment model (gradient boosting): AUC | 0.68 (logistic regression 0.66) | Ranks a paid prescriber above an unpaid one 68% of the time |
+| Payment model: Brier score / log loss | 0.159 / 0.487 (logistic regression 0.162 / 0.496) | Error of the predicted chance of payment; lower is better |
+| Payment model: calibration error | 0.0024 | Predicted chances are off by about 0.2 percentage points |
+| Overlap | 87% have a chance of payment between 10% and 90% | Almost every paid prescriber has comparable unpaid prescribers |
+| Effect method on Twins: error in the average effect | 0.44 deaths per 100 (simple comparison 0.80) | About half the error of a simple comparison |
+| Effect method on IHDP: error in each child's effect | 1.91 (simple comparison 3.90) | Individual effects are about twice as accurate |
+
+Accuracy, F1, precision and recall are not used. They score yes/no predictions against a known answer, but a prescriber's true effect is never observed, and the payment model is used for its probabilities rather than yes/no calls.
+
 ## How the study works
 
 | Year | What we use it for |
