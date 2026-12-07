@@ -96,7 +96,7 @@ Accuracy, F1, precision and recall are not used. They score yes/no predictions a
 ├── README.md                 this file
 ├── results/                  plain-language results with charts (start here)
 ├── requirements.txt          pinned package versions
-├── scripts/                  01-20, run in order (see below); config.py holds paths and years
+├── scripts/                  01-21, run in order (see below); config.py holds paths and years
 ├── data/
 │   ├── README.md             raw-file checksums and row counts (generated)
 │   ├── logs/                 summary numbers from every step, as JSON (committed)
@@ -144,7 +144,8 @@ python scripts/15_causal.py forest            # second method, as a check
 python scripts/16_sensitivity.py              # how strong a hidden factor would need to be
 python scripts/17_explain_effects.py          # what drives differences between doctors
 python scripts/18_practice_size.py            # small vs large practices
-python scripts/19_final_figures.py            # simple charts for the presentation
+python scripts/19_final_figures.py            # charts for the first version of the analysis
+python scripts/21_results_charts.py           # simple charts in results/images/ (used by results/, the report and the deck)
 python scripts/11_build_report.py             # local PDF summary
 ```
 
@@ -167,7 +168,8 @@ python scripts/11_build_report.py             # local PDF summary
 | `16` | Measure how strong a hidden factor would need to be to erase the result |
 | `17` | Find which traits drive differences between doctors, and check this on unseen doctors |
 | `18` | Compare small and large practices directly |
-| `19` | Draw simple charts for the presentation |
+| `19` | Draw charts for the first version of the analysis |
+| `21` | Draw the simple charts in `results/images/` |
 
 Summary numbers from each step are saved in `data/logs/`. The detailed tables are in [reports/baseline_sensitivity.md](reports/baseline_sensitivity.md), [reports/baseline_explainability.md](reports/baseline_explainability.md) and [reports/baseline_practice_size.md](reports/baseline_practice_size.md).
 
@@ -175,7 +177,7 @@ Summary numbers from each step are saved in `data/logs/`. The detailed tables ar
 
 - **Hidden counts.** For privacy, CMS hides any count between 1 and 10. Total claims always equal brand + generic + other, so we can work out the smallest and largest possible value of each hidden brand count. For example, a total of 60 with 55 generic means brand is between 1 and 5. Main results use the middle value, and we also report the result at the extremes.
 - **Linking.** Doctor IDs are read as text. Read as numbers, they turn into decimals and no records match.
-- **Who is included.** Individual prescribers only. Prescriber types who are almost never paid, such as pharmacists, are dropped, because there is no one to compare them with.
+- **Who is included.** Individual prescribers with no 2022 payment. Prescribers with no comparable match, such as pharmacists, who are almost never paid, are removed at the overlap step, because there is no one to compare them with.
 - **Doctors missing in 2024.** Some doctors stop appearing in Part D by 2024. We report this separately: 91% of paid and 85% of unpaid doctors were still prescribing.
 - **Earlier version.** A first version of the analysis used a slightly different cohort and found +0.35 points. The revised design above gives +0.49. Run steps 12, 13 and 15 with `--legacy` to reproduce the earlier version.
 

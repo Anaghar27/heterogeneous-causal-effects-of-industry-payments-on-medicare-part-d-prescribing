@@ -18,7 +18,7 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Share of doctors paid, by specialty](images/01_who_gets_paid.png)
 
-**How to read it:** each bar is one specialty. Bar length is the percentage of its doctors who were paid. Orange marks the highest and the lowest.
+**How to read it:** each bar is one specialty. The number is the percentage of its prescribers who were paid.
 
 **What it shows:** the percentage of doctors in each specialty who received any payment in 2023.
 
@@ -28,6 +28,8 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Payment amounts](images/02_payment_amounts.png)
 
+**How to read it:** each bar is a range of total 2023 payments. The number is the share of paid prescribers in that range.
+
 **What it shows:** how much each paid doctor received in total during 2023.
 
 **What it means:** most payments are small. The typical (middle) doctor received **$210** for the year, and **3 in 4** paid doctors received nothing but food and drinks, such as a sponsored lunch.
@@ -36,7 +38,9 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Doctor traits against brand-name share](images/03_what_goes_with_brand_use.png)
 
-**What it shows:** how brand-name share differs by doctor traits such as specialty, patient mix and drug cost.
+**How to read it:** each bar is one trait. The number is its correlation with 2024 brand-name share: 0 means no link, 1 means a perfect link, and a negative number means the two move in opposite directions.
+
+**What it shows:** how closely each trait goes with brand-name prescribing.
 
 **What it means:** the same traits that go with brand-name prescribing also go with getting paid. We have to account for them before blaming the payment.
 
@@ -44,50 +48,40 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![2022 vs 2024 brand-name share](images/04_habits_last.png)
 
-**How to read it:** doctors are split into 20 equal groups by their 2022 brand-name share, and each dot is one group. The dashed line means "no change since 2022". Teal is doctors paid in 2023; grey is doctors not paid.
+**How to read it:** prescribers are split into five equal groups by their 2022 brand-name share; the label gives each group's 2022 average. The bar is the same group's average share in 2024.
 
-**What it shows:** each doctor's brand-name share in 2022 against their share in 2024.
+**What it shows:** whether prescribers who used many brand names in 2022 still did in 2024.
 
 **What it means:** habits barely change. Doctors who prescribed many brand names in 2022 nearly always did so again in 2024. Their past prescribing is the best single predictor of their future prescribing, so the study takes it into account.
 
 ## 5. Predicting who gets paid
 
-![Predicted vs actual chance of being paid](images/05_propensity_calibration.png)
+![How many prescribers have a comparable match](images/05_propensity_calibration.png)
 
-**How to read it:**
-- *lr* = logistic regression, *gb* = gradient boosting (the model we use), *gb + isotonic* = gradient boosting with an extra adjustment step.
-- *AUC* = how often the model ranks a paid doctor above an unpaid one (0.5 is a coin flip, 1.0 is perfect).
-- *ECE* (calibration error) = the average gap between predicted and actual payment rates.
-- Dots on the grey diagonal mean the predictions are right.
+**How to read it:** each bar is a share of the 672,895 prescribers with no 2022 payment. "Good match" means the model's predicted chance of payment is between 10% and 90%, so similar prescribers exist in both the paid and unpaid groups.
 
-**What it shows:** a model's predicted chance that a doctor gets paid, compared with how often doctors with that prediction were actually paid.
+**What it shows:** we built a model that predicts each prescriber's chance of being paid from their 2022 traits, then checked how many prescribers have comparable prescribers in the other group.
 
-**What it means:** when the model says "30% chance", about 30% of those doctors really were paid. The points sit on the diagonal line, so the predictions are trustworthy. This matters because we use these chances to make the groups comparable in the next step. Most doctors (87 in 100) have a chance between 10% and 90%, so almost every paid doctor has similar unpaid doctors to compare against.
+**What it means:** 87 in 100 prescribers have a good match. The 11% with no comparable prescriber, such as pharmacists who are almost never paid, are left out so that every comparison is fair. The model's predictions are accurate: when it says "30% chance", about 30% of those prescribers really were paid (average error 0.2 percentage points). Its scores are in the table at the end of this page.
 
 ## 6. Making paid and unpaid doctors comparable
 
 ![Differences between groups before and after weighting](images/06_balance_after_weighting.png)
 
-**How to read it:**
-- Each row is one trait.
-- The x-axis is the *standardized mean difference*: the gap between paid and unpaid doctors, measured in standard deviations (0 means no gap).
-- Orange is before weighting; blue and green are after the two weighting methods.
-- The shaded band from −0.1 to +0.1 is the usual "well balanced" zone.
+**How to read it:** the bars show the largest gap between paid and unpaid prescribers on any of the 82 traits, before and after weighting. The gap is measured in standard deviations, so traits on different scales can be compared. The dashed line at 0.1 is the usual limit for "well balanced".
 
-**What it shows:** for each of 82 doctor traits, how different the paid and unpaid groups are. Each trait is shown before and after we adjust the groups.
+**What it shows:** how different the paid and unpaid groups are, before and after we adjust them.
 
-**What it means:** we give more weight to unpaid doctors who look like paid doctors, and less weight to those who do not. Before this adjustment, some traits differ noticeably between the groups. After it, every trait is almost identical: all dots fall well inside the "good match" line. The comparison is now like-for-like on everything we measured.
+**What it means:** we give more weight to unpaid doctors who look like paid doctors, and less weight to those who do not. Before this adjustment, some traits differ noticeably between the groups. Before, the largest gap is 0.171 and 6 traits are above the limit. After, the largest gap is 0.007 and none are above it. The comparison is now like-for-like on everything we measured.
 
 ## 7–8. Testing the method where the answer is known
 
 ![IHDP test](images/07_benchmark_ihdp.png)
 ![Twins test](images/08_benchmark_twins.png)
 
-**How to read it:**
-- *Naive* = simple comparison. *IPW* = weighting only. *DR-learner* = our main method. *Causal forest* = our second method.
-- *Error in the average effect* = how far the estimated average is from the true average.
-- *√PEHE* = the typical error in each person's own effect, so it tests how well a method tells people apart.
-- The thin lines on the bars show how much the error varied across the 10 repeated runs.
+**How to read it:** each bar is one method; shorter is better. Teal is our main method.
+- IHDP chart: the typical error in each child's own effect (√PEHE). This tests how well a method tells people apart.
+- Twins chart: how far the estimated average effect is from the true one, in deaths per 100 births.
 
 **What it shows:** two public datasets where the true effect is already known. IHDP is an infant health programme; Twins uses US twin births, where the heavier twin is the "treated" one. Each bar shows how far a method's answer lands from the truth. Shorter bars are better.
 
@@ -105,10 +99,7 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Main result](images/09_main_result.png)
 
-**How to read it:**
-- *Midpoint with 95% CI* is our estimate when each hidden count is set to the middle of its possible range. The blue dot is +0.49. Its likely range (0.43 to 0.55) is so narrow that it hides behind the dot.
-- *Suppression range* is the worst case if every hidden count were at its extreme.
-- The vertical line at 0 means "no effect".
+**How to read it:** each bar is one way of measuring the effect. Teal is the main result. The black line on it is its likely range: we are 95% sure the true effect is between 0.43 and 0.55.
 
 **What it shows:** how much a first payment in 2023 changed a doctor's 2024 brand-name share, with a likely range for each estimate.
 
@@ -128,7 +119,7 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Effect by specialty](images/10_effect_by_specialty.png)
 
-**How to read it:** each dot is the estimated effect for one specialty. The line through it is the likely range (95% CI). If a line crosses 0, that specialty's effect could be zero. Longer lines mean fewer doctors and more uncertainty.
+**How to read it:** each bar is one specialty's estimated effect. Teal means the effect is clearly above zero; grey means its likely range includes zero, so it could be no effect.
 
 **What it shows:** the effect of a payment within each large specialty.
 
@@ -145,42 +136,34 @@ The charts are copied here from `reports/` so this folder can be read on its own
 
 ![Effect by practice size](images/11_effect_by_practice_size.png)
 
-**How to read it:**
-- The blue dot and its whiskers are the estimate and its likely range.
-- The grey bar is the worst case for hidden counts. Small practices have the widest grey bars, because more of their counts are hidden.
-- *Smaller minus larger* is the gap between the two groups: +0.56 points.
-- The chart compares only the smallest and largest groups; the 50–499 group appears in the table below.
+**How to read it:** each bar is a group of prescribers by how many Medicare prescriptions they wrote in 2022. The gap between the smallest and largest groups is +0.56 points (likely range 0.38 to 0.74).
 
-**What it shows:** the effect for doctors grouped by how many Medicare prescriptions they wrote in 2022.
-
-| Prescriptions in 2022 | Change in brand-name share |
+| 2022 prescriptions | Change in brand-name share |
 |---|---|
-| Fewer than 50 | +0.8 points |
-| 50 to 499 | +0.6 points |
-| 500 or more | +0.3 points |
+| Fewer than 50 | +0.82 points |
+| 50 to 499 | +0.58 points |
+| 500 or more | +0.26 points |
 
 **What it means:** a payment has about three times the effect on low-volume prescribers as on high-volume ones. One possible reason is that a single sales visit makes up a bigger part of what a low-volume prescriber hears about drugs.
+
+Small prescribers have more counts hidden by CMS, so their worst-case range is wide (−3.8 to +5.5). Read the size difference as a strong hint, not settled.
 
 ## 12. What explains the differences between doctors
 
 ![What drives the effect](images/12_what_drives_the_effect.png)
 
-**How to read it:**
-- *Mean absolute SHAP contribution* is, on average, how many points a trait moves a doctor's predicted effect up or down. Longer bars mean the trait matters more.
-- "Unavailable" rows mean the value was hidden by CMS for that doctor.
+**How to read it:** each bar is one trait. The number is how much, on average, that trait moves a prescriber's predicted effect up or down, in percentage points. These numbers come from SHAP, a standard method for explaining a model's predictions.
 
-**What it shows:** which doctor traits best explain why a payment affects some doctors more than others. Longer bars mean the trait matters more.
-
-**What it means:** specialty matters most. After that come the doctor's own 2022 brand-name share, how sick their patients are and how expensive their prescriptions are. We also checked this on doctors the model had never seen. Those it predicted would respond most really did respond more, by +0.6 points compared with those it predicted would respond least.
+**What it means:** specialty matters most. After that come the prescriber's own 2022 brand-name share, how sick their patients are and how expensive their prescriptions are. We also checked this on prescribers the model had never seen. Those it predicted would respond most really did respond more, by +0.63 points compared with those it predicted would respond least.
 
 ## 13. What if we missed something?
 
 ![Sensitivity to hidden factors](images/13_sensitivity_hidden_confounding.png)
 
-**How to read it:**
-- The x-axis is the strength of an imaginary hidden factor: the percentage of the variation in both prescribing and payment that it would explain.
-- The blue band is the range of effects that would still be possible at that strength.
-- The red dashed line is where the band first touches 0, at 1.65%.
+**How to read it:** each bar is the range the effect could take. The black line is zero (no effect). Teal bars stay above zero; the grey bar crosses it.
+- Top: our result, with nothing missing.
+- Middle: if a hidden factor as strong as the prescriber's own past prescribing had been left out.
+- Bottom: if a hidden factor as strong as specialty had been left out.
 
 **What it shows:** how strong an unmeasured factor would have to be to make the effect disappear.
 
